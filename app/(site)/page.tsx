@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRightIcon, CalendarDaysIcon, MapPinnedIcon, MessageSquareQuoteIcon } from "lucide-react";
 import { CardGrid, GuideCard, ItineraryCard, PlaceCard, PoiCard } from "@/components/content/cards";
-import { HeaderSearch } from "@/components/layout/header-search";
+import { SearchBox } from "@/components/search/search-box";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getContentIndex } from "@/lib/data/content-index";
 import type { IndexPoi } from "@/lib/data/index-types";
@@ -58,7 +58,7 @@ export default async function HomePage() {
           <h1 className="max-w-3xl text-4xl font-extrabold sm:text-5xl">{site.tagline}</h1>
           <p className="mt-4 max-w-2xl text-lg text-muted-foreground">{site.description}</p>
           <div className="mt-8 flex max-w-2xl flex-col gap-3 sm:flex-row">
-            <HeaderSearch id="home-search" className="flex-1 [&_input]:h-12 [&_input]:text-base" />
+            <SearchBox id="home-search" className="flex-1 [&_input]:h-12 [&_input]:text-base" />
             <Link
               href={routes.itineraryBuilder}
               className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground hover:bg-lagoon-700"

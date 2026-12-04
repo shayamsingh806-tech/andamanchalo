@@ -1,10 +1,11 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { REVALIDATE_TAG_PATTERN } from "@/lib/data/tags";
 import { serverEnv } from "@/lib/env.server";
 import { rateLimit } from "@/lib/rate-limit";
 import { getClientIp, privacyHash } from "@/lib/request";
+import { kickSearchWorker } from "@/lib/search/worker";
+import { hasBearerSecret } from "@/lib/secrets";
 
 /**
  * POST /api/revalidate: refresh cached content after a change made outside
@@ -16,7 +17,8 @@ import { getClientIp, privacyHash } from "@/lib/request";
  * Only known tag shapes are accepted (REVALIDATE_TAG_PATTERN). Uses the "max"
  * profile: the next visit gets the old page while the new one is built, then
  * everyone gets the new one. The admin panel uses updateTag instead, which
- * refreshes at once. Without REVALIDATE_SECRET the endpoint does not exist.
+ * refreshes at once. It also runs the search indexer for the queued changes.
+ * Without REVALIDATE_SECRET the endpoint does not exist.
  */
 
 const MAX_BODY_BYTES = 8 * 1024;
@@ -24,13 +26,6 @@ const MAX_BODY_BYTES = 8 * 1024;
 const bodySchema = z
   .object({ tags: z.array(z.string().regex(REVALIDATE_TAG_PATTERN)).min(1).max(50) })
   .strict();
-
-/** Constant-time check: both sides are hashed first so their lengths match. */
-function hasSecret(header: string | null, secret: string): boolean {
-  const token = header?.startsWith("Bearer ") ? header.slice(7) : "";
-  const digest = (value: string) => createHash("sha256").update(value).digest();
-  return token.length > 0 && timingSafeEqual(digest(token), digest(secret));
-}
 
 const error = (status: number, message: string, headers?: HeadersInit) =>
   Response.json({ error: message }, { status, headers });
@@ -46,7 +41,7 @@ export async function POST(request: Request) {
     return error(429, "Too many requests", { "Retry-After": String(wait) });
   }
 
-  if (!hasSecret(request.headers.get("authorization"), secret)) return error(401, "Unauthorized");
+  if (!hasBearerSecret(request.headers.get("authorization"), secret)) return error(401, "Unauthorized");
 
   const raw = await request.text();
   if (raw.length > MAX_BODY_BYTES) return error(413, "Body too large");
@@ -61,5 +56,7 @@ export async function POST(request: Request) {
 
   const tags = [...new Set(parsed.data.tags)];
   for (const tag of tags) revalidateTag(tag, "max");
+  // Content changed: re-index it for search after responding (DB triggers queued the jobs).
+  kickSearchWorker();
   return Response.json({ revalidated: tags });
 }

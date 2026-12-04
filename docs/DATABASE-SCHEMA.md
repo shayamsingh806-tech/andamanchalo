@@ -30,6 +30,19 @@ This was the Phase 0 design. The notation below is DDL-like so it can be reviewe
 - **Typed content seed.** Andaman content lives in `content/seed/andaman/*.ts` (typed against the block schemas), not in SQL. `npm run db:seed` loads it as **drafts**; it is idempotent and never overwrites rows editors have changed. `npm run db:seed -- --publish` also publishes it, and refuses to on a production deployment. Every unverified fact is a `TODO-VERIFY` placeholder, listed in `CONTENT_TODO.md` by `npm run content:todo`.
 - **`site_settings.ai_crawlers`** (public row) drives `robots.txt`: `{ "GPTBot": true, ... }`, merged over the default of all allowed. Names are restricted to user-agent characters so a stored value cannot add lines to `robots.txt`.
 
+
+### Changes made in Phase 3 (search)
+
+Migration `20261204191608_search.sql`.
+
+- **Fusion moved to TypeScript.** `hybrid_search()` became `search_candidates()`. It returns every candidate with its rank in three lists: keyword (FTS, query words OR-ed), fuzzy title (trigram, for typos such as "havlock") and vector (cosine, capped by `p_max_distance` so nonsense queries return nothing). Reciprocal Rank Fusion (k = 60) runs in `lib/search/rrf.ts`, where it is unit-tested and the list weights can change without a migration. With no embedding it is keyword-only, the fallback path.
+- **Filters are typed arguments**, not one `jsonb`: types, places, category, month, budget, days and traveller type. "Empty means any": a page with no months or no budget is not excluded by those filters. The category filter applies only to attractions and activities.
+- **New columns** on `search_documents`: `kind` (result labels) and `place_ids uuid[]` (every place a guide or itinerary covers; GIN-indexed for the place filter).
+- **Document text comes from TypeScript** (`lib/search/document.ts`). It is the same verified text that `llms-full.txt` publishes, so `TODO-VERIFY` placeholders, and FAQs that contain them, are never indexed or quoted by the AI answer.
+- **`search_cache` holds two rows per query**: the parsed filters and the answer card, each keyed by `sha256(part + prompt version + normalised query)` and kept for 7 days. Re-indexing a page deletes cached answers that cited it.
+- **Child-table triggers** (`private.child_enqueue_embedding`): editing a published page's blocks, FAQs, tags, places or itinerary days queues it for re-indexing, just as editing the page itself does.
+- **Worker RPCs** (service role only): `finish_embedding_job()` (retry with backoff 2, 4, 8 and 16 minutes, failed after 5 attempts), `documents_missing_embeddings()` (new pages, or every page after an embedding model change), and `replace_search_chunks()` (swaps a document's chunks in one transaction, skipped if the page changed meanwhile). `claim_embedding_jobs()` also reclaims jobs stuck in `processing` for 15 minutes.
+- **`popular_searches()`** (service role only): queries that found results, typed in at least `p_min_sessions` (never below 3) different daily-salted sessions, so a one-off query can't be read back. Scrubbed placeholders such as `[email]` are excluded.
 ---
 
 ## 1. Conventions
@@ -596,8 +609,9 @@ email_log
 
 | RPC | Security | Purpose |
 |---|---|---|
-| `hybrid_search(query_text, query_embedding vector(1024) null, filters jsonb, match_count int = 30, rrf_k int = 60)` | invoker | FTS rank ⊕ vector rank via RRF, filters applied. With `query_embedding = null` it runs keyword-only (the fallback path). |
-| `search_suggest(prefix text, max int = 8)` | invoker | Trigram/prefix titles. No AI. |
+| `search_candidates(p_query, p_embedding vector(1024) null, p_types, p_place_ids, p_category, p_month, p_budget_max_inr, p_days, p_traveller, p_max_distance)` | invoker | Keyword, fuzzy-title and vector candidate ranks with filters applied; RRF runs in `lib/search/rrf.ts`. With `p_embedding = null` it runs keyword-only (the fallback path). Replaces the planned `hybrid_search` (see "Changes made in Phase 3"). |
+| `search_suggest(p_query text, p_limit int = 8)` | invoker | Title prefix, word start, alternate name or close trigram match. No AI. |
+| `popular_searches(p_days, p_limit, p_min_sessions)` | invoker, service role only | Anonymised top queries for the search box. |
 | ~~`related_content(entity_type, entity_id, max int = 6)`~~ | n/a | Not created. Related links are computed in `lib/related.ts` from the cached content index (see "Changes made in Phase 2"). |
 | `get_shared_trip(p_share_id text)` | definer | Returns the trip only if `is_shared`. Prevents enumerating trips. |
 | `moderate_review(id, decision, reason)` / `moderate_story(...)` | definer | Moderator or admin only. Sets status, publishes or rejects, writes `audit_log`, makes approved photos public. |
@@ -605,7 +619,8 @@ email_log
 | `set_review_verification(id, kind, note)` | definer | Admin. Manual "Verified traveller" with a note. |
 | `admin_set_role(user_id, role, grant bool)` | definer | Admin. Audited. |
 | `rate_limit_hit(key, max, window_seconds)` | definer | Atomic upsert. Returns allowed, remaining and reset time. |
-| `claim_embedding_jobs(batch int)` | definer, service role only | `FOR UPDATE SKIP LOCKED`. |
+| `claim_embedding_jobs(batch int)` | definer, service role only | `FOR UPDATE SKIP LOCKED`; reclaims jobs stuck in `processing` for 15 minutes. |
+| `finish_embedding_job` / `documents_missing_embeddings` / `replace_search_chunks` | service role only | Search worker helpers (Phase 3). |
 | `export_my_data()` | definer | JSON of the caller's profile, reviews, stories, trips, votes and leads. |
 
 Account deletion runs in a server route with the service role, because `auth.admin.deleteUser` needs it. It removes the user's storage objects, and leads are unlinked and scheduled for anonymisation.
@@ -615,6 +630,7 @@ Account deletion runs in a server route with the service role, because `auth.adm
 - `on_auth_user_created` creates `profiles`, `profile_private` and `user_roles('user')`.
 - `slug_redirect`: when a published entity's slug or parent changes, it inserts `redirects(old_path → new_path)` and rewrites older redirects that pointed at `old_path`, so redirect chains collapse to a single 301.
 - `enqueue_embedding`: content insert or update (published, or unpublished/archived) inserts into `embedding_jobs` (upsert or delete).
+- `*_enqueue_embedding` on `content_blocks`, `faqs`, the tag tables, `guide_destinations` and `itinerary_template_items`: a change re-indexes the published page it belongs to.
 - `reviews_after_change`: refreshes `rating_aggregates`; `review_votes` keep `helpful_count`; `content_reports` keep `report_count`.
 - `reviews_before_update` / `stories_before_update`: when a non-staff user edits content, it resets `status = 'pending'` and sets `edited_at`.
 - `trips_derive_poi_ids` extracts `poi_ids` from `plan`.

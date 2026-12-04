@@ -2147,6 +2147,8 @@ export type Database = {
           tsv: unknown | null
           content_hash: string
           indexed_at: string
+          kind: string | null
+          place_ids: string[]
         }
         Insert: {
           id?: string
@@ -2173,6 +2175,8 @@ export type Database = {
           tsv?: never
           content_hash: string
           indexed_at?: string
+          kind?: string | null
+          place_ids?: string[]
         }
         Update: {
           id?: string
@@ -2199,6 +2203,8 @@ export type Database = {
           tsv?: never
           content_hash?: string
           indexed_at?: string
+          kind?: string | null
+          place_ids?: string[]
         }
         Relationships: [
           {
@@ -2664,9 +2670,28 @@ export type Database = {
         }
         Returns: Database["public"]["Tables"]["embedding_jobs"]["Row"][]
       }
+      documents_missing_embeddings: {
+        Args: {
+          p_model: string
+          p_limit?: number
+        }
+        Returns: {
+          id: string
+          title: string
+          body_text: string
+          content_hash: string
+        }[]
+      }
       export_my_data: {
         Args: never
         Returns: Json
+      }
+      finish_embedding_job: {
+        Args: {
+          p_id: number
+          p_error?: string
+        }
+        Returns: undefined
       }
       get_shared_trip: {
         Args: {
@@ -2690,6 +2715,17 @@ export type Database = {
         }
         Returns: Json
       }
+      popular_searches: {
+        Args: {
+          p_days?: number
+          p_limit?: number
+          p_min_sessions?: number
+        }
+        Returns: {
+          query: string
+          searches: number
+        }[]
+      }
       rate_limit_hit: {
         Args: {
           p_key: string
@@ -2701,6 +2737,15 @@ export type Database = {
           remaining: number
           reset_at: string
         }[]
+      }
+      replace_search_chunks: {
+        Args: {
+          p_document_id: string
+          p_content_hash: string
+          p_model: string
+          p_chunks: Json
+        }
+        Returns: number
       }
       resolve_redirect: {
         Args: {
@@ -2717,6 +2762,55 @@ export type Database = {
           p_body: string
         }
         Returns: undefined
+      }
+      search_candidates: {
+        Args: {
+          p_query: string
+          p_embedding?: string
+          p_types?: Database["public"]["Enums"]["search_entity"][]
+          p_place_ids?: string[]
+          p_category?: string
+          p_month?: number
+          p_budget_max_inr?: number
+          p_days?: number
+          p_traveller?: Database["public"]["Enums"]["traveller_type"]
+          p_max_distance?: number
+        }
+        Returns: {
+          id: string
+          entity_type: Database["public"]["Enums"]["search_entity"]
+          entity_id: string
+          url: string
+          title: string
+          summary: string
+          kind: string
+          category: string
+          destination_id: string
+          place_ids: string[]
+          months: number[]
+          traveller_types: Database["public"]["Enums"]["traveller_type"][]
+          budget_min_inr: number
+          budget_max_inr: number
+          duration_days: number
+          duration_minutes: number
+          image_path: string
+          rating_avg: number
+          keyword_rank: number
+          fuzzy_rank: number
+          vector_rank: number
+        }[]
+      }
+      search_suggest: {
+        Args: {
+          p_query: string
+          p_limit?: number
+        }
+        Returns: {
+          title: string
+          url: string
+          entity_type: Database["public"]["Enums"]["search_entity"]
+          kind: string
+        }[]
       }
       set_review_verification: {
         Args: {

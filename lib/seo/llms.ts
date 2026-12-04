@@ -10,7 +10,9 @@
  * placeholder are left out entirely (a half answer would mislead). noindex
  * pages are excluded. Pure functions; the route handlers gather the data.
  */
+import { findBlock } from "@/lib/content/blocks";
 import type { ContentIndex, IndexEntry } from "@/lib/data/index-types";
+import type { EditorialPage } from "@/lib/data/pages";
 import { hasTodo, publicText } from "@/lib/content/todo";
 import { richTextToPlain, type RichDoc } from "@/lib/content/rich-text";
 import { routes } from "@/lib/routes";
@@ -115,10 +117,13 @@ export function bodyLines(doc: RichDoc | null): string[] {
   return out;
 }
 
-export function llmsPageText(page: LlmsPage, origin: string): string {
-  const lines: string[] = [`## ${nameOf(page.entry)}`, "", `URL: ${abs(origin, page.entry.url)}`];
-  lines.push(`Last updated: ${page.entry.lastModified.slice(0, 10)}`, "");
-
+/**
+ * The verified text of one page: direct answer (or summary), key takeaways,
+ * key facts, body and FAQs. Shared by llms-full.txt and the search index
+ * (lib/search/document.ts), so search never sees a fact the pages hide.
+ */
+export function pageTextLines(page: LlmsPage): string[] {
+  const lines: string[] = [];
   const answer = publicText(page.quickAnswer);
   const summary = publicText(page.summary);
   if (answer) lines.push(answer, "");
@@ -141,7 +146,28 @@ export function llmsPageText(page: LlmsPage, origin: string): string {
     lines.push("Frequently asked questions:", "");
     for (const f of faqs) lines.push(`Q: ${f.question.trim()}`, `A: ${f.answer.trim()}`, "");
   }
+  while (lines.at(-1) === "") lines.pop();
+  return lines;
+}
+
+export function llmsPageText(page: LlmsPage, origin: string): string {
+  const lines: string[] = [`## ${nameOf(page.entry)}`, "", `URL: ${abs(origin, page.entry.url)}`];
+  lines.push(`Last updated: ${page.entry.lastModified.slice(0, 10)}`, "");
+  lines.push(...pageTextLines(page));
   return lines.join("\n").trimEnd();
+}
+
+/** What llms-full.txt and the search index need from a page loader's result. */
+export function toLlmsPage(entry: IndexEntry, page: EditorialPage): LlmsPage {
+  return {
+    entry,
+    quickAnswer: page.quickAnswer,
+    summary: page.summary,
+    facts: findBlock(page.blocks, "key_facts")?.data.rows ?? [],
+    takeaways: findBlock(page.blocks, "key_takeaways")?.data.items ?? [],
+    body: page.body,
+    faqs: page.faqs,
+  };
 }
 
 export function llmsFullTxt(pages: LlmsPage[], origin: string): string {

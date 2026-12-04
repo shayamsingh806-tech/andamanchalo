@@ -82,6 +82,46 @@ curl -X POST https://<domain>/api/revalidate -H "Authorization: Bearer $REVALIDA
 llms files; `site-settings` refreshes `robots.txt`. The endpoint does not exist
 while `REVALIDATE_SECRET` is unset.
 
+## Search
+
+One box, in the header and on `/search` (not indexed), that takes plain
+questions such as "quiet beaches near Havelock for a family in December".
+
+- **Retrieval** is hybrid: full-text and fuzzy title matches in Postgres, plus
+  semantic matches from embeddings (pgvector), fused with Reciprocal Rank
+  Fusion (`lib/search/rrf.ts`). Results are grouped into places, things to do,
+  itineraries and guides, with filters.
+- **AI** (optional) reads filters from the question (place, category, month,
+  budget, length, who's travelling) and writes a 2 to 4 sentence answer from
+  the top results only, citing them. When our pages don't answer the question
+  it says so. Answers are cached for 7 days per normalised query.
+- **Fallback.** Without `ANTHROPIC_API_KEY` or `EMBEDDINGS_API_KEY`, or when a
+  provider fails or takes longer than `AI_TIMEOUT_MS`, search runs on keywords
+  alone and no answer card is shown.
+- **Limits.** AI search is limited per hour (20 for guests, 60 for signed-in
+  users), set in the `search_limits` site setting. 0 turns AI off. Past the
+  limit, search keeps working by keyword.
+- **Privacy.** `search_logs` keeps the query with emails and phone numbers
+  removed, no user id and no IP; sessions are hashed with a daily salt.
+- **Autocomplete** needs no AI: page titles and alternate names, recent
+  searches (kept in the browser) and popular searches.
+
+**Keeping the index current.** Publishing or editing a page queues it (database
+triggers into `embedding_jobs`). The worker at `/api/jobs/search-index` builds
+the page's search document and embeddings. It runs straight after an
+`/api/revalidate` call and daily from Vercel Cron (`vercel.json`); on other
+hosts, call it on a schedule with `Authorization: Bearer $CRON_SECRET`. It needs
+`SUPABASE_SERVICE_ROLE_KEY`, and `CRON_SECRET` for the scheduled call.
+
+```bash
+npm run search:index -- rebuild
+```
+
+`rebuild` rebuilds every document and embeds what's missing (service role key
+needed); `jobs` runs one worker pass; `sql` prints a single SQL statement that
+loads the documents without embeddings, for pasting into the Supabase SQL
+editor when you have only the anon key.
+
 ## Set up Supabase
 
 **Development project:** `andaman-chalo-dev` (project ref `jnhhtjzroegsspafarxz`,

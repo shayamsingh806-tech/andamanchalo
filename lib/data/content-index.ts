@@ -1,6 +1,8 @@
 import "server-only";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { cacheLife, cacheTag } from "next/cache";
+import type { Database } from "@/lib/supabase/database.types";
 import { routes } from "@/lib/routes";
 import { mediaUrl } from "./media";
 import { getStaticSupabase } from "@/lib/supabase/static";
@@ -50,8 +52,11 @@ export async function getContentIndex(): Promise<ContentIndex> {
   "use cache";
   cacheTag(CONTENT_TAG, CONTENT_INDEX_TAG);
   cacheLife("days");
+  return loadContentIndex(getStaticSupabase());
+}
 
-  const supabase = getStaticSupabase();
+/** Uncached build of the same index, for the search indexer (fresh after a publish). */
+export async function loadContentIndex(supabase: SupabaseClient<Database> | null): Promise<ContentIndex> {
   if (!supabase) return emptyIndex();
 
   const [dest, poi, guide, itin, author, ratings] = await Promise.all([

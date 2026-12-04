@@ -1,23 +1,10 @@
 import { cacheLife, cacheTag } from "next/cache";
-import { findBlock } from "@/lib/content/blocks";
 import { getContentIndex } from "@/lib/data/content-index";
 import type { IndexEntry } from "@/lib/data/index-types";
 import { getDestinationPage, getGuidePage, getItineraryPage, getPoiPage, type EditorialPage } from "@/lib/data/pages";
 import { CONTENT_INDEX_TAG, CONTENT_TAG } from "@/lib/data/tags";
 import { siteUrl } from "@/lib/env";
-import { llmsFullTxt, llmsSections, type LlmsPage } from "@/lib/seo/llms";
-
-function toLlmsPage(entry: IndexEntry, page: EditorialPage): LlmsPage {
-  return {
-    entry,
-    quickAnswer: page.quickAnswer,
-    summary: page.summary,
-    facts: findBlock(page.blocks, "key_facts")?.data.rows ?? [],
-    takeaways: findBlock(page.blocks, "key_takeaways")?.data.items ?? [],
-    body: page.body,
-    faqs: page.faqs,
-  };
-}
+import { llmsFullTxt, llmsSections, toLlmsPage, type LlmsPage } from "@/lib/seo/llms";
 
 /**
  * /llms-full.txt: the verified text of every indexable page, in the same

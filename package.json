@@ -18,9 +18,11 @@
     "db:seed": "tsx scripts/db.mts seed",
     "db:grant-admin": "tsx scripts/db.mts grant-admin",
     "db:types": "tsx scripts/gen-db-types.mts",
+    "search:index": "tsx --conditions=react-server scripts/search-index.mts",
     "db:types:remote": "supabase gen types --lang=typescript --remote --schema public > lib/supabase/database.types.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "class-variance-authority": "^0.7.1",

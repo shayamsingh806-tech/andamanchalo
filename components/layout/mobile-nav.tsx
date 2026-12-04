@@ -7,7 +7,7 @@ import { ChevronDownIcon, MenuIcon } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { mainNav, site } from "@/lib/site";
 import { routes } from "@/lib/routes";
-import { HeaderSearch } from "./header-search";
+import { SearchBox } from "@/components/search/search-box";
 
 /** Slide-out navigation for small screens. Closes itself on navigation. */
 export function MobileNav() {
@@ -42,7 +42,7 @@ export function MobileNav() {
           <SheetDescription className="sr-only">Site navigation</SheetDescription>
         </SheetHeader>
         <div className="border-b p-4">
-          <HeaderSearch id="mobile-search" />
+          <SearchBox id="mobile-search" />
         </div>
         <nav aria-label="Main" className="flex-1 p-2">
           <ul className="grid gap-1">

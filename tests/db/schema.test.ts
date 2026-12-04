@@ -53,7 +53,13 @@ describe("schema invariants", () => {
       select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
       where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'EXECUTE')
       order by 1`);
-    expect(rows.map((r) => r.proname)).toEqual(["get_shared_trip", "resolve_redirect"]);
+    // The search functions are invoker-rights reads of world-readable tables.
+    expect(rows.map((r) => r.proname)).toEqual([
+      "get_shared_trip",
+      "resolve_redirect",
+      "search_candidates",
+      "search_suggest",
+    ]);
   });
 
   // Supabase advisor 0001: an unindexed FK turns every delete of the

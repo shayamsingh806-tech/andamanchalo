@@ -2,7 +2,7 @@ import Link from "next/link";
 import { SearchIcon } from "lucide-react";
 import { routes } from "@/lib/routes";
 import { AccountMenu } from "./account-menu";
-import { HeaderSearch } from "./header-search";
+import { SearchBox } from "@/components/search/search-box";
 import { Logo } from "./logo";
 import { MegaMenu } from "./mega-menu";
 import { MobileNav } from "./mobile-nav";
@@ -17,7 +17,7 @@ export function SiteHeader() {
         <MegaMenu className="hidden lg:flex" />
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
           {/* Full search box where there's room; an icon link between lg and xl, where the menu needs the space. */}
-          <HeaderSearch className="hidden w-64 md:block lg:hidden xl:block xl:w-72" />
+          <SearchBox className="hidden w-64 md:block lg:hidden xl:block xl:w-72" />
           <Link
             href={routes.search}
             className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-ink hover:bg-muted md:hidden lg:inline-flex xl:hidden"

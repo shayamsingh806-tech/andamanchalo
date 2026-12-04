@@ -9,7 +9,12 @@ export type RateLimitResult = { allowed: boolean; remaining: number; resetAt: Da
 // only a safety net, not the real limit.
 const memory = new Map<string, { count: number; resetAt: number }>();
 
-function memoryHit(key: string, max: number, windowSeconds: number): RateLimitResult {
+/**
+ * In-memory limit for this server instance only. For cheap, high-volume
+ * endpoints (autocomplete) where a database round trip per request would
+ * cost more than the request itself.
+ */
+export function localRateLimit(key: string, max: number, windowSeconds: number): RateLimitResult {
   const now = Date.now();
   const entry = memory.get(key);
   if (!entry || entry.resetAt <= now) {
@@ -32,7 +37,7 @@ function memoryHit(key: string, max: number, windowSeconds: number): RateLimitRe
  */
 export async function rateLimit(key: string, max: number, windowSeconds: number): Promise<RateLimitResult> {
   const admin = getAdminSupabase();
-  if (!admin) return memoryHit(key, max, windowSeconds);
+  if (!admin) return localRateLimit(key, max, windowSeconds);
 
   const { data, error } = await admin
     .rpc("rate_limit_hit", { p_key: key, p_max: max, p_window_seconds: windowSeconds })

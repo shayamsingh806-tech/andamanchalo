@@ -3,7 +3,8 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { parseBlocks, parseSources, type BlockRow, type ContentBlock, type Source } from "@/lib/content/blocks";
 import { parseRichDoc, type RichDoc } from "@/lib/content/rich-text";
-import type { Enums, Json } from "@/lib/supabase/database.types";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database, Enums, Json } from "@/lib/supabase/database.types";
 import { getStaticSupabase } from "@/lib/supabase/static";
 import { mediaUrl } from "./media";
 import { CONTENT_TAG, entityTag } from "./tags";
@@ -183,7 +184,11 @@ export async function getDestinationPage(id: string): Promise<DestinationPage | 
   "use cache";
   cacheTag(CONTENT_TAG, entityTag("destination", id));
   cacheLife("days");
-  const supabase = getStaticSupabase();
+  return loadDestinationPage(getStaticSupabase(), id);
+}
+
+/** Uncached read of the same data, for the search indexer (fresh after a publish). */
+export async function loadDestinationPage(supabase: SupabaseClient<Database> | null, id: string): Promise<DestinationPage | null> {
   if (!supabase) return null;
   const { data, error } = await supabase
     .from("destinations")
@@ -230,18 +235,24 @@ export interface PoiPage extends EditorialPage {
   lat: number | null;
   lng: number | null;
   bestTimeOfDay: Enums<"time_of_day">[];
+  /** 1-12; empty when not set. */
+  bestMonths: number[];
 }
 
 export async function getPoiPage(id: string): Promise<PoiPage | null> {
   "use cache";
   cacheTag(CONTENT_TAG, entityTag("poi", id));
   cacheLife("days");
-  const supabase = getStaticSupabase();
+  return loadPoiPage(getStaticSupabase(), id);
+}
+
+/** Uncached read of the same data, for the search indexer (fresh after a publish). */
+export async function loadPoiPage(supabase: SupabaseClient<Database> | null, id: string): Promise<PoiPage | null> {
   if (!supabase) return null;
   const { data, error } = await supabase
     .from("pois")
     .select(
-      `kind, category, slug, name, display_name, alt_names, same_as, destination_id, area, lat, lng, best_time_of_day, ${editorialSelect("pois")}`,
+      `kind, category, slug, name, display_name, alt_names, same_as, destination_id, area, lat, lng, best_time_of_day, best_months, ${editorialSelect("pois")}`,
     )
     .eq("id", id)
     .maybeSingle();
@@ -260,6 +271,7 @@ export async function getPoiPage(id: string): Promise<PoiPage | null> {
     lat: number | null;
     lng: number | null;
     best_time_of_day: Enums<"time_of_day">[];
+    best_months: number[];
   };
   return {
     ...toEditorial(row),
@@ -275,6 +287,7 @@ export async function getPoiPage(id: string): Promise<PoiPage | null> {
     lat: row.lat,
     lng: row.lng,
     bestTimeOfDay: row.best_time_of_day,
+    bestMonths: row.best_months,
   };
 }
 
@@ -291,7 +304,11 @@ export async function getGuidePage(id: string): Promise<GuidePage | null> {
   "use cache";
   cacheTag(CONTENT_TAG, entityTag("guide", id));
   cacheLife("days");
-  const supabase = getStaticSupabase();
+  return loadGuidePage(getStaticSupabase(), id);
+}
+
+/** Uncached read of the same data, for the search indexer (fresh after a publish). */
+export async function loadGuidePage(supabase: SupabaseClient<Database> | null, id: string): Promise<GuidePage | null> {
   if (!supabase) return null;
   const { data, error } = await supabase
     .from("guides")
@@ -350,7 +367,11 @@ export async function getItineraryPage(id: string): Promise<ItineraryPage | null
   "use cache";
   cacheTag(CONTENT_TAG, entityTag("itinerary", id));
   cacheLife("days");
-  const supabase = getStaticSupabase();
+  return loadItineraryPage(getStaticSupabase(), id);
+}
+
+/** Uncached read of the same data, for the search indexer (fresh after a publish). */
+export async function loadItineraryPage(supabase: SupabaseClient<Database> | null, id: string): Promise<ItineraryPage | null> {
   if (!supabase) return null;
   const { data, error } = await supabase
     .from("itinerary_templates")
