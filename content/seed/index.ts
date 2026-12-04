@@ -1,65 +1,50 @@
 /**
- * Loads typed editorial seed data into the database. Works with any SQL
- * executor (postgres.js in scripts/db.ts, PGlite in tests), must run with a
+ * Loads the typed editorial seed into the database. Works with any SQL
+ * executor (postgres.js in scripts/db.mts, PGlite in tests), must run with a
  * privileged connection (DATABASE_URL / service role), and is idempotent and
- * non-destructive: existing rows (possibly edited by editors) are left as is.
+ * non-destructive: rows that already exist (possibly edited by editors) are
+ * left as they are, and their blocks/FAQs are not re-added.
  */
-import { andamanTree } from "./andaman/destinations";
-import type { DestinationSeed } from "./types";
+import { andamanSeed } from "./andaman";
+import { buildSeedStatements } from "./sql";
+import type { ContentSeed } from "./types";
+import { validateSeed } from "./validate";
 
 export type SqlExec = (query: string, params?: unknown[]) => Promise<Array<Record<string, unknown>>>;
 
-export interface SeedReport {
-  destinations: { inserted: number; existing: number };
+const ENTITIES = ["authors", "destinations", "pois", "transfers", "guides", "itineraries"] as const;
+type Entity = (typeof ENTITIES)[number];
+
+export type SeedReport = Record<Entity, { inserted: number; existing: number }> & { published: number };
+
+export interface SeedOptions {
+  /** Publish the seeded drafts. For dev/preview projects only (content has TODO-VERIFY placeholders). */
+  publish?: boolean;
 }
 
-const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+export const defaultSeed: ContentSeed = andamanSeed;
 
-async function upsertDestination(
-  exec: SqlExec,
-  node: DestinationSeed,
-  parentId: string | null,
-  report: SeedReport,
-): Promise<void> {
-  if (!SLUG.test(node.slug)) throw new Error(`Invalid slug in seed: ${node.slug}`);
+export async function seedContent(exec: SqlExec, opts: SeedOptions = {}, seed = defaultSeed): Promise<SeedReport> {
+  validateSeed(seed);
+  const report = {
+    ...(Object.fromEntries(ENTITIES.map((e) => [e, { inserted: 0, existing: 0 }])) as Record<
+      Entity,
+      { inserted: number; existing: number }
+    >),
+    published: 0,
+  };
 
-  const inserted = await exec(
-    `insert into public.destinations (kind, parent_id, slug, name, display_name, alt_names, iso_code, sort_order, status)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, 'draft')
-     on conflict do nothing
-     returning id`,
-    [
-      node.kind,
-      parentId,
-      node.slug,
-      node.name,
-      node.displayName ?? null,
-      node.altNames ?? [],
-      node.isoCode ?? null,
-      node.sortOrder ?? 0,
-    ],
-  );
-
-  let id = inserted[0]?.id as string | undefined;
-  if (id) {
-    report.destinations.inserted += 1;
-  } else {
-    const found = await exec(
-      `select id from public.destinations where parent_id is not distinct from $1 and slug = $2`,
-      [parentId, node.slug],
-    );
-    id = found[0]?.id as string | undefined;
-    if (!id) throw new Error(`Seed conflict for destination "${node.slug}" (slug taken elsewhere?)`);
-    report.destinations.existing += 1;
+  for (const statement of buildSeedStatements(seed, opts)) {
+    const [result] = await exec(statement);
+    const entity = String(result?.entity);
+    const n = Number(result?.inserted ?? 0);
+    if (entity === "published") {
+      report.published += n;
+    } else if ((ENTITIES as readonly string[]).includes(entity)) {
+      const r = report[entity as Entity];
+      if (n > 0) r.inserted += n;
+      else r.existing += 1;
+    }
   }
-
-  for (const child of node.children ?? []) {
-    await upsertDestination(exec, child, id, report);
-  }
-}
-
-export async function seedContent(exec: SqlExec): Promise<SeedReport> {
-  const report: SeedReport = { destinations: { inserted: 0, existing: 0 } };
-  await upsertDestination(exec, andamanTree, null, report);
   return report;
 }

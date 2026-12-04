@@ -23,6 +23,13 @@ This was the Phase 0 design. The notation below is DDL-like so it can be reviewe
     - "SECURITY DEFINER callable" on the RPCs in §5. Each RPC checks the caller's role itself and is covered by the RLS tests.
     - "Unused index" until the site has traffic.
 
+### Changes made in Phase 2 (content pages)
+
+- **Team bylines** (`20261204102000_authors_is_team.sql`): `authors.is_team`. A team byline such as "Andaman Chalo Editorial Team" is described as an `Organization` in structured data, never as a `Person`.
+- **No `related_content` RPC.** Related links are scored in TypeScript (`lib/related.ts`: same region, shared place, shared tags, same category, distance when both have coordinates) over the content index that every page already loads from cache. That costs no extra query per page, keeps every page fully static, and is unit-tested. The `private.haversine_km()` formula is mirrored in `haversineKm()`.
+- **Typed content seed.** Andaman content lives in `content/seed/andaman/*.ts` (typed against the block schemas), not in SQL. `npm run db:seed` loads it as **drafts**; it is idempotent and never overwrites rows editors have changed. `npm run db:seed -- --publish` also publishes it, and refuses to on a production deployment. Every unverified fact is a `TODO-VERIFY` placeholder, listed in `CONTENT_TODO.md` by `npm run content:todo`.
+- **`site_settings.ai_crawlers`** (public row) drives `robots.txt`: `{ "GPTBot": true, ... }`, merged over the default of all allowed. Names are restricted to user-agent characters so a stored value cannot add lines to `robots.txt`.
+
 ---
 
 ## 1. Conventions
@@ -179,6 +186,7 @@ authors                                    -- editorial bylines (E-E-A-T); may l
   bio              jsonb null
   location         text null               -- e.g. "Lives on Havelock"
   same_as          text[] default '{}'     -- LinkedIn, Instagram, etc.
+  is_team          boolean not null default false  -- team byline: JSON-LD Organization, not Person (Phase 2)
   is_active        boolean default true
   created_at, updated_at
 
@@ -590,7 +598,7 @@ email_log
 |---|---|---|
 | `hybrid_search(query_text, query_embedding vector(1024) null, filters jsonb, match_count int = 30, rrf_k int = 60)` | invoker | FTS rank ⊕ vector rank via RRF, filters applied. With `query_embedding = null` it runs keyword-only (the fallback path). |
 | `search_suggest(prefix text, max int = 8)` | invoker | Trigram/prefix titles. No AI. |
-| `related_content(entity_type, entity_id, max int = 6)` | invoker | Same region +3, shared tags +1 each, distance decay. |
+| ~~`related_content(entity_type, entity_id, max int = 6)`~~ | n/a | Not created. Related links are computed in `lib/related.ts` from the cached content index (see "Changes made in Phase 2"). |
 | `get_shared_trip(p_share_id text)` | definer | Returns the trip only if `is_shared`. Prevents enumerating trips. |
 | `moderate_review(id, decision, reason)` / `moderate_story(...)` | definer | Moderator or admin only. Sets status, publishes or rejects, writes `audit_log`, makes approved photos public. |
 | `respond_to_review(id, body)` | definer | Editor or admin. |

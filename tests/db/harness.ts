@@ -10,7 +10,7 @@ import { citext } from "@electric-sql/pglite/contrib/citext";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { unaccent } from "@electric-sql/pglite/contrib/unaccent";
 import { vector } from "@electric-sql/pglite-pgvector";
-import { seedContent } from "../../content/seed";
+import { seedContent, type SeedOptions } from "../../content/seed";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const migrationsDir = path.join(root, "supabase/migrations");
@@ -26,7 +26,7 @@ export function migrationFiles(): string[] {
 }
 
 /** Create a fresh database with the Supabase shim, all migrations and (optionally) the seed. */
-export async function createTestDb(opts: { seed?: boolean } = {}): Promise<Db> {
+export async function createTestDb(opts: { seed?: boolean; publish?: boolean } = {}): Promise<Db> {
   const db = await PGlite.create({ extensions: { vector, pg_trgm, unaccent, citext } });
   await db.exec(readFileSync(path.join(import.meta.dirname, "supabase-shim.sql"), "utf8"));
   for (const file of migrationFiles()) {
@@ -37,14 +37,14 @@ export async function createTestDb(opts: { seed?: boolean } = {}): Promise<Db> {
       throw new Error(`Migration ${file} failed: ${(error as Error).message}`, { cause: error });
     }
   }
-  if (opts.seed) await seed(db);
+  if (opts.seed) await seed(db, { publish: opts.publish });
   return db;
 }
 
 /** Apply supabase/seed.sql and the typed content seed (as the superuser). */
-export async function seed(db: Db) {
+export async function seed(db: Db, opts: SeedOptions = {}) {
   await db.exec(readFileSync(path.join(root, "supabase/seed.sql"), "utf8"));
-  return seedContent(async (query, params) => (await db.query<Record<string, unknown>>(query, params)).rows);
+  return seedContent(async (query, params) => (await db.query<Record<string, unknown>>(query, params)).rows, opts);
 }
 
 /** First row of a query run as the superuser (test setup only). */

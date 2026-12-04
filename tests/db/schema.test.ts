@@ -122,6 +122,7 @@ describe("seed", () => {
   it("is idempotent", async () => {
     const report = await seed(db);
     expect(report.destinations).toEqual({ inserted: 0, existing: 7 });
+    expect(report.pois.inserted).toBe(0);
     const tags = await row<{ n: number }>(db, `select count(*)::int as n from public.tags`);
     expect(tags.n).toBe(8);
   });

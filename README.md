@@ -33,9 +33,11 @@ keys are missing (sign-in, AI, analytics, WhatsApp) switch themselves off.
 | `npm run build` / `npm start` | Production build / serve it |
 | `npm run lint` · `npm run typecheck` | ESLint · TypeScript |
 | `npm test` | All tests, including database tests (no Docker needed) |
-| `npm run check` | lint + typecheck + tests + build (run before every commit) |
+| `npm run check` | lint + typecheck + tests + build + static check (run before every commit) |
+| `npm run check:static` | After a build: every sitemap URL is prerendered, readable without JavaScript, placeholder-free, with valid JSON-LD |
+| `npm run content:todo` | Regenerate the seed section of `CONTENT_TODO.md` |
 | `npm run db:push` | Apply `supabase/migrations` and `supabase/seed.sql` to the linked Supabase project |
-| `npm run db:seed` | Load the typed content seed (`content/seed`) into the database in `DATABASE_URL` |
+| `npm run db:seed` | Load the typed content seed (`content/seed`) as drafts into the database in `DATABASE_URL` (add `-- --publish` on dev/preview projects to publish it) |
 | `npm run db:grant-admin -- you@example.com` | Make an existing account an admin |
 | `npm run db:types` | Regenerate `lib/supabase/database.types.ts` from the migrations |
 
@@ -48,10 +50,43 @@ moderators, editors and admins to check every row-level security rule,
 trigger and RPC. A separate test fails if the generated database types drift
 from the migrations.
 
+## Content and SEO
+
+Content pages (destinations, things to do, attractions, guides, itineraries,
+team) are prerendered at build time with their full text in the HTML, so search
+engines, AI crawlers and visitors without JavaScript all see the content.
+Database reads are cached with tags (`lib/data/tags.ts`); publishing a change
+refreshes the pages that use it.
+
+| URL | What it is |
+|---|---|
+| `/sitemap.xml` | Sitemap index, one file per content type under `/sitemaps/`. `lastmod` is when the content last changed. |
+| `/robots.txt` | Search engines allowed; AI crawlers (GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended) follow the `ai_crawlers` site setting, all allowed by default. Anything but production blocks every crawler. |
+| `/llms.txt`, `/llms-full.txt` | Key pages with one-line summaries, and the verified text of every page, for AI assistants. |
+| `.../opengraph-image-*` | A share image for every page, generated at build time. |
+| `/logo.png` | The logo named in structured data. |
+
+**Unverified facts.** Every real-world fact we have not checked yet is a
+`TODO-VERIFY:` placeholder. Development shows it as an amber chip; production
+hides it everywhere (pages, structured data, meta tags, llms files).
+`CONTENT_TODO.md` lists them all.
+
+**Refreshing content changed outside the admin** (a database edit or script):
+set `REVALIDATE_SECRET`, then send the cache tags to refresh.
+
+```bash
+curl -X POST https://<domain>/api/revalidate -H "Authorization: Bearer $REVALIDATE_SECRET" -H "Content-Type: application/json" -d '{"tags":["content"]}'
+```
+
+`content` refreshes everything; `content-index` refreshes lists, sitemaps and
+llms files; `site-settings` refreshes `robots.txt`. The endpoint does not exist
+while `REVALIDATE_SECRET` is unset.
+
 ## Set up Supabase
 
 **Development project:** `andaman-chalo-dev` (project ref `jnhhtjzroegsspafarxz`,
-Mumbai, free plan). All migrations and the seed are applied. For a new
+Mumbai, free plan). All migrations and the seed are applied, and the seeded
+pages are published so the dev site has content to show. For a new
 environment (for example production), follow the steps below.
 
 1. **Create a project** in the Supabase dashboard, region **South Asia (Mumbai)**.

@@ -1,0 +1,91 @@
+import "server-only";
+
+import { cacheLife, cacheTag } from "next/cache";
+import { publicText } from "@/lib/content/todo";
+import { getContentIndex } from "@/lib/data/content-index";
+import { findActivity, findAttraction, findDestination, findPlace } from "@/lib/data/lookup";
+import { CONTENT_INDEX_TAG, CONTENT_TAG } from "@/lib/data/tags";
+import type { OgCard } from "./og";
+
+/**
+ * Share-image text for each dynamic route, looked up in the cached content
+ * index. Each takes the route's params promise and awaits it inside the cache
+ * (the Cache Components pattern for route handlers), so the images are
+ * prerendered with their pages and refreshed on publish.
+ *
+ * null means "no such entry" or "no verified title"; the default card is used.
+ */
+
+function card(eyebrow: string, title: string | null | undefined): OgCard | null {
+  const text = publicText(title);
+  return text ? { eyebrow, title: text } : null;
+}
+
+export async function destinationCard(
+  params: Promise<{ country: string; region: string; place?: string }>,
+): Promise<OgCard | null> {
+  "use cache";
+  cacheTag(CONTENT_TAG, CONTENT_INDEX_TAG);
+  cacheLife("days");
+  const { country, region, place } = await params;
+  const path = place ? [country, region, place] : [country, region];
+  const entry = findDestination(await getContentIndex(), path);
+  return entry ? card("Destination guide", entry.label) : null;
+}
+
+export async function thingsToDoCard(params: Promise<{ place: string }>): Promise<OgCard | null> {
+  "use cache";
+  cacheTag(CONTENT_TAG, CONTENT_INDEX_TAG);
+  cacheLife("days");
+  const place = findPlace(await getContentIndex(), (await params).place);
+  return place ? card("Attractions and activities", `Things to do in ${place.name}`) : null;
+}
+
+export async function activityCard(params: Promise<{ place: string; activity: string }>): Promise<OgCard | null> {
+  "use cache";
+  cacheTag(CONTENT_TAG, CONTENT_INDEX_TAG);
+  cacheLife("days");
+  const { place, activity } = await params;
+  const index = await getContentIndex();
+  const entry = findActivity(index, place, activity);
+  const where = findPlace(index, place);
+  return entry ? card(where ? `Things to do in ${where.name}` : "Things to do", entry.label) : null;
+}
+
+export async function attractionCard(params: Promise<{ slug: string }>): Promise<OgCard | null> {
+  "use cache";
+  cacheTag(CONTENT_TAG, CONTENT_INDEX_TAG);
+  cacheLife("days");
+  const index = await getContentIndex();
+  const entry = findAttraction(index, (await params).slug);
+  if (!entry) return null;
+  const where = index.destinations.find((d) => d.id === entry.destinationId);
+  return card(where ? `Attraction in ${where.name}` : "Attraction", entry.label);
+}
+
+export async function guideCard(params: Promise<{ slug: string }>): Promise<OgCard | null> {
+  "use cache";
+  cacheTag(CONTENT_TAG, CONTENT_INDEX_TAG);
+  cacheLife("days");
+  const { slug } = await params;
+  const entry = (await getContentIndex()).guides.find((g) => g.slug === slug);
+  return entry ? card("Travel guide", entry.title) : null;
+}
+
+export async function itineraryCard(params: Promise<{ slug: string }>): Promise<OgCard | null> {
+  "use cache";
+  cacheTag(CONTENT_TAG, CONTENT_INDEX_TAG);
+  cacheLife("days");
+  const { slug } = await params;
+  const entry = (await getContentIndex()).itineraries.find((i) => i.slug === slug);
+  return entry ? card("Sample itinerary", entry.title) : null;
+}
+
+export async function authorCard(params: Promise<{ author: string }>): Promise<OgCard | null> {
+  "use cache";
+  cacheTag(CONTENT_TAG, CONTENT_INDEX_TAG);
+  cacheLife("days");
+  const { author } = await params;
+  const entry = (await getContentIndex()).authors.find((a) => a.slug === author);
+  return entry ? card("Andaman Chalo team", entry.name) : null;
+}
