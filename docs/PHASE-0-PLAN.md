@@ -47,7 +47,7 @@ Browser ──► CDN (Vercel / Netlify) ──► Next.js 16 App Router (Node r
               │                          └─ Server actions: forms, admin CRUD, moderation
               ▼
        Supabase (ap-south-1)
-         Postgres 17: pgvector · PostGIS · pg_trgm · unaccent · citext · (pg_cron)
+         Postgres 17: pgvector · pg_trgm · unaccent · citext · (pg_cron)
          Auth: email OTP + Google (custom SMTP via Resend)
          Storage: media-public · ugc-pending (private) · ugc-public
        External (server-only): Anthropic · Voyage/OpenAI embeddings · Resend
@@ -169,14 +169,14 @@ andaman-chalo/
 │  └─ utils/
 ├─ proxy.ts
 ├─ supabase/
-│  ├─ config.toml
+│  ├─ config.jsonc               # Supabase CLI 3 format
 │  ├─ migrations/                 # 0001_extensions … (one domain per file)
 │  └─ seed.sql                    # roles + settings only; content seed is TS
 ├─ content/seed/andaman/          # typed seed data, TODO-VERIFY marked
 ├─ scripts/                       # seed.ts, content-todo.ts, check-links.ts, validate-jsonld.ts, check-static.ts
 ├─ tests/
 │  ├─ unit/                       # vitest: engine, rrf, schema builders, zod, prescreen rules
-│  ├─ rls/                        # vitest against dev project: anon / user A / user B / moderator / editor
+│  ├─ db/                         # vitest + PGlite: migrations, RLS matrix, triggers, RPCs, type drift
 │  └─ e2e/                        # playwright
 ├─ public/
 ├─ docs/                          # this plan, schema, ADRs
@@ -328,16 +328,16 @@ The palette is inspired by Andaman lagoons and sand, and is meant to look clean 
 | **AI hallucination** | Itineraries are grounded on database ids, and unknown ids are dropped. The deterministic engine owns times and feasibility. The answer card only cites retrieved documents, a validator removes foreign citations, and a "not in our content" path exists. |
 | **AI cost or abuse** | Per-IP and per-user rate limits, a 7-day answer cache, Turnstile on forms, per-feature `effort`, an optional cheaper `AI_MODEL_FAST`, and an `ai_requests` cost log. |
 | **Pages accidentally become dynamic**, which hurts LCP and Lighthouse | The no-cookies-in-layout rule, cookie-less data clients, and `scripts/check-static.ts`, which fails CI if a content route isn't prerendered. |
-| **CSP vs static pages**: nonce-based CSP forces dynamic rendering | Use hash/SRI-based CSP for static routes, or a tight host allowlist without nonces. Nonces are allowed only on already-dynamic `/admin` and `/account`. Decided in Phase 7. |
+| **CSP vs static pages**: nonce-based CSP forces dynamic rendering | Decided in Phase 1: a tight host allowlist without nonces (`lib/security-headers.ts`). `script-src` needs `'unsafe-inline'` for Next's inline RSC scripts, but only third parties that are actually configured are allowed, and framing, plugins, foreign forms and base URIs are blocked. Revisit hash-based CSP when Next makes it stable. |
 | **Netlify parity for Next 16 features** | Vercel is primary. A Netlify smoke deploy in Phase 1 checks ISR and tag revalidation. If a feature lags there, it is documented, and time-based revalidation is the fallback. |
 | **RLS mistakes** | RLS is deny-by-default on every table. Column-level `GRANT`s protect privileged columns. Privileged actions go through `SECURITY DEFINER` RPCs with `search_path = ''`. An automated RLS test suite runs as anon, user A, user B, moderator and editor. Supabase security advisors are checked at the end of each phase. |
-| **No local Docker** | A hosted dev project. Production data is never used for tests. RLS tests run against dev with throwaway users. |
+| **No local Docker** | RLS, trigger and RPC tests run against the real migrations in PGlite (in-process Postgres) with a small Supabase shim (roles, `auth.uid()`, storage tables). A hosted dev project is used for manual testing only; production data is never used for tests. |
 | **Fake or abusive reviews** | Login required, Turnstile, rate limits, duplicate-text detection, IP/UA hash clusters in admin, `pending` by default, and no incentives. Honesty rules are published on `/how-we-review`. |
 | **Photo privacy** (EXIF GPS) | EXIF is stripped in the browser before upload, and `sharp` re-encodes on the server before anything reaches a public bucket. Unmoderated photos live in a private bucket. |
 | **Image-optimisation bills** | Variants are generated once at upload and served through a custom `next/image` loader. |
 | **OSM tile usage policy** | Configurable tile URL and attribution. Switch to a tile provider before scale (I'll ask you first). |
 | **Lighthouse ≥ 95 with maps, analytics and widgets** | The map loads only when visible. Analytics loads only after consent. Fonts are self-hosted. Content pages ship no heavy client libraries. |
-| **Toolchain versions**: TypeScript 7.0 is now `latest`, but `typescript-eslint` supports `< 6.1` | Pin TypeScript `~6.0`. Next 16.5, React 19, Tailwind 4 and Zod 4 are current. |
+| **Toolchain versions**: `typescript-eslint` supports TypeScript `< 6.1` | The scaffold installed TypeScript 5.9, which is inside that range, so it stays. Next 16.5, React 19, Tailwind 4 and Zod 4 are current. |
 | **OTP email deliverability** | Supabase Auth custom SMTP through Resend on your verified domain. This needs DNS access. |
 | **Legal compliance** (DPDP Act 2023 + Rules, GDPR basics) | I draft the policies and mark them `TODO-VERIFY`. A lawyer must review them before launch. Consent is recorded on leads. Data export and delete are in `/account`. IP hashes are purged after 90 days. |
 | **Scope size** (8 phases) | Each phase is a vertical slice that ends green (build, lint, typecheck, tests) with a commit, so the site stays shippable throughout. |
@@ -368,3 +368,15 @@ Seed **names and structure only**. Every number (fees, timings, ferry schedules,
 - **Activity candidates:** scuba diving (Havelock, Neil), snorkelling, sea walking, glass-bottom boat ride, mangrove kayaking, Cellular Jail light & sound show.
 - **Transfer routes:** Port Blair ↔ Havelock ↔ Neil ferries (government and private) and Port Blair ↔ Baratang road. Durations, operators and timings are all `TODO-VERIFY`.
 - **Content:** sample itineraries (2/3/5 days); guides (best time, how to reach, budget, permits); 8–12 FAQ questions per place, with answers written as cautious drafts and flagged.
+
+---
+
+## 11. Changes made during Phase 1
+
+- **Database:** no PostGIS (plain `lat`/`lng` + haversine), so the schema runs in PGlite for tests. Details and other schema changes are at the top of [DATABASE-SCHEMA.md](DATABASE-SCHEMA.md).
+- **Supabase CLI 3** uses `supabase/config.jsonc` instead of `config.toml`.
+- **Database types** are generated offline from the migrations (`npm run db:types`, `scripts/gen-db-types.mts`); a test fails if `lib/supabase/database.types.ts` drifts. `npm run db:types:remote` is the CLI alternative once the hosted project exists.
+- **Seed:** `supabase/seed.sql` holds settings and tags; `content/seed/` holds the typed destination tree, applied with `npm run db:seed` (idempotent). Places are seeded as drafts without coordinates.
+- **Auth:** email one-time code (6 digits, 10 minutes) with the same email carrying a sign-in link (`/auth/confirm`), plus Google (`/auth/callback`), shown only when `NEXT_PUBLIC_AUTH_GOOGLE=true`. Sign-in code requests are rate-limited per IP and per email.
+- **Security headers and CSP** were brought forward from Phase 7 (see §8).
+- **Noindex:** every deployment except production (Vercel `VERCEL_ENV`, Netlify `CONTEXT`, or `SITE_ENV`) sends `X-Robots-Tag: noindex` and noindex metadata.

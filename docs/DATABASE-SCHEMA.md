@@ -1,9 +1,19 @@
-# Database Schema: Phase 0 draft
+# Database Schema
 
-**Status:** draft, waiting for your approval · **Target:** Supabase Postgres 17
+**Status:** implemented in Phase 1 (`supabase/migrations/`, one domain per file) · **Target:** Supabase Postgres 17
 **Companion:** [PHASE-0-PLAN.md](PHASE-0-PLAN.md)
 
-This is the design. In Phase 1 it becomes migrations under `supabase/migrations/`, one domain per file. The notation below is DDL-like so it can be reviewed; the exact SQL is written in Phase 1.
+This was the Phase 0 design. The notation below is DDL-like so it can be reviewed; the migrations are the source of truth. Where the migrations differ from the draft, the list below says so.
+
+### Changes made while writing the migrations (Phase 1)
+
+- **No PostGIS.** Locations are plain `lat`/`lng` `double precision` columns (range-checked, both-or-neither) with a btree index, and distances use `private.haversine_km()`. At our scale (hundreds of places) this is enough, and it lets the whole schema run in the in-process test database (PGlite), so RLS tests need no Docker or hosted project. Read every `geography(Point,4326)` below as `lat, lng`.
+- **Extensions** live in the `extensions` schema and are referenced fully qualified (`extensions.vector`, `extensions.citext`).
+- **Place slugs are globally unique** (`destinations_place_slug_key`), because `/things-to-do/[place]` uses the place slug alone.
+- **`redirects`** gained `match_prefix` (a renamed destination redirects its whole subtree) and `auto_created`. `private.add_redirect()` collapses chains and refuses loops.
+- **`day_slot`** enum added for itinerary items; **`stories`** gained `edited_at` and `report_count`.
+- **Daily posting quotas** are enforced in the database (`private.enforce_ugc_limits`): reviews 10, stories 3, reports 20, votes 100, trips 50, uploads 60 per user per day; staff are exempt. Banned users get `PT403`, over-quota `PT429`.
+- **Fixed-window rate limiter** `rate_limit_hit(key, max, window_seconds)` (service role only) backs server-side limits such as sign-in codes.
 
 ---
 
@@ -13,13 +23,13 @@ This is the design. In Phase 1 it becomes migrations under `supabase/migrations/
 - **Keys and times.** Primary keys are `uuid default gen_random_uuid()`. Times are `timestamptz`. `updated_at` is maintained by a `set_updated_at()` trigger.
 - **Money.** Money is integer rupees (`*_inr int`) plus `currency char(3) default 'INR'` where it may change later.
 - **Slugs.** `check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$')`.
-- **Locations.** Locations are `geography(Point, 4326)` (PostGIS) with a GiST index. They are used for maps, distance-based related content and travel-time estimates.
+- **Locations.** Locations are `lat`/`lng` columns (see above). They are used for maps, distance-based related content and travel-time estimates.
 - **Rich text.** Rich text is Tiptap JSON (`jsonb`). Plain text for search is extracted in TypeScript.
 - **Block validation.** Structured block data is validated by zod in the app. It can optionally also be validated by `pg_jsonschema` in the database.
 - **Policy performance.** Policies use `(select auth.uid())` and `(select private.has_any_role(...))` so that Postgres evaluates each once per statement.
 
 ### Extensions
-`vector` (pgvector), `postgis`, `pg_trgm`, `unaccent`, `citext`. Optional: `pg_cron` (cleanup jobs), `pg_jsonschema`.
+`vector` (pgvector), `pg_trgm`, `unaccent`, `citext` (PostGIS dropped, see above). Optional: `pg_cron` (cleanup jobs), `pg_jsonschema`.
 
 ### Enums
 ```
