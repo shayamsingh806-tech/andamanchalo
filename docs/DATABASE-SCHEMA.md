@@ -14,6 +14,14 @@ This was the Phase 0 design. The notation below is DDL-like so it can be reviewe
 - **`day_slot`** enum added for itinerary items; **`stories`** gained `edited_at` and `report_count`.
 - **Daily posting quotas** are enforced in the database (`private.enforce_ugc_limits`): reviews 10, stories 3, reports 20, votes 100, trips 50, uploads 60 per user per day; staff are exempt. Banned users get `PT403`, over-quota `PT429`.
 - **Fixed-window rate limiter** `rate_limit_hit(key, max, window_seconds)` (service role only) backs server-side limits such as sign-in codes.
+- **Advisor fixes** (`20261204101000_advisor_fixes.sql`, after the first run of Supabase's database advisors on the hosted dev project):
+  - **Split write policies.** The `FOR ALL` write policies on 11 tables are now separate INSERT/UPDATE/DELETE policies, so they are no longer evaluated on every SELECT. Behaviour is unchanged.
+  - **Foreign-key indexes.** Every foreign key has an index, partial (`where col is not null`) for the mostly empty "who/which" columns. Account deletions and lead erasures therefore don't scan whole tables.
+  - **Tests.** `tests/db/schema.test.ts` asserts both invariants.
+  - **By design, still reported:**
+    - "RLS enabled, no policy" on the four service-only tables.
+    - "SECURITY DEFINER callable" on the RPCs in §5. Each RPC checks the caller's role itself and is covered by the RLS tests.
+    - "Unused index" until the site has traffic.
 
 ---
 
@@ -566,6 +574,7 @@ email_log
 | search_cache | `(expires_at)` | cleanup |
 | ai_requests | `(created_at desc)`, `(feature, created_at)` | cost dashboard |
 | redirects | covered by `unique(from_path)` | |
+| every table with a foreign key | `<table>_<column>_fk_idx`, partial `where <column> is not null` when the column is usually empty | fast deletes of referenced rows (accounts, leads, media), and lookups by owner |
 
 ---
 

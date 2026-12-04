@@ -50,6 +50,10 @@ from the migrations.
 
 ## Set up Supabase
 
+**Development project:** `andaman-chalo-dev` (project ref `jnhhtjzroegsspafarxz`,
+Mumbai, free plan). All migrations and the seed are applied. For a new
+environment (for example production), follow the steps below.
+
 1. **Create a project** in the Supabase dashboard, region **South Asia (Mumbai)**.
 2. **Link and migrate** (the CLI is a dev dependency):
    ```bash

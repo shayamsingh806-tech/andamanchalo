@@ -292,6 +292,33 @@ describe("5. editors and admins", () => {
     });
   });
 
+  it("editors manage taxonomy and redirects; only admins change settings and partners", async () => {
+    await asUser(db, w.users.editor, async (tx) => {
+      await tx.query(`insert into public.tags (slug, name, kind) values ('editor-tag', 'Editor tag', 'interest')`);
+      expect((await tx.query(`update public.tags set name = 'Renamed tag' where slug = 'editor-tag'`)).affectedRows).toBe(1);
+      expect((await tx.query(`delete from public.tags where slug = 'editor-tag'`)).affectedRows).toBe(1);
+      await tx.query(`insert into public.redirects (from_path, to_path) values ('/old-editor', '/new-editor')`);
+      expect((await tx.query(`delete from public.redirects where from_path = '/old-editor'`)).affectedRows).toBe(1);
+      // Editors can't touch admin-only tables: updates match nothing...
+      expect((await tx.query(`update public.site_settings set is_public = true`)).affectedRows).toBe(0);
+    });
+    // ...and inserts are refused outright.
+    await expect(
+      asUser(db, w.users.editor, (tx) =>
+        tx.query(`insert into public.site_settings (key, value, is_public) values ('x', '{}', false)`),
+      ),
+    ).rejects.toThrow(/row-level security/);
+    await expect(
+      asUser(db, w.users.alice, (tx) => tx.query(`insert into public.redirects (from_path, to_path) values ('/a', '/b')`)),
+    ).rejects.toThrow(/row-level security/);
+
+    await asUser(db, w.users.admin, async (tx) => {
+      await tx.query(`insert into public.site_settings (key, value, is_public) values ('admin_test', '{}', false)`);
+      expect((await tx.query(`update public.site_settings set value = '{"a": 1}' where key = 'admin_test'`)).affectedRows).toBe(1);
+      expect((await tx.query(`delete from public.site_settings where key = 'admin_test'`)).affectedRows).toBe(1);
+    });
+  });
+
   it("admins can do all of it, and it is audited", async () => {
     await asUser(db, w.users.admin, async (tx) => {
       expect(await count(tx, `select 1 from public.leads`)).toBe(1);

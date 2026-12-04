@@ -56,6 +56,40 @@ describe("schema invariants", () => {
     expect(rows.map((r) => r.proname)).toEqual(["get_shared_trip", "resolve_redirect"]);
   });
 
+  // Supabase advisor 0001: an unindexed FK turns every delete of the
+  // referenced row (account deletion, lead erasure, photo delete) into a
+  // full scan of the referencing table.
+  it("every foreign key in public has an index on its columns", async () => {
+    const { rows } = await db.query<{ fk: string }>(`
+      select c.conrelid::regclass || '.' || c.conname as fk
+      from pg_constraint c join pg_class cl on cl.oid = c.conrelid
+      where c.contype = 'f' and cl.relnamespace = 'public'::regnamespace
+        and not exists (
+          select 1 from pg_index i
+          where i.indrelid = c.conrelid
+            and (string_to_array(i.indkey::text, ' ')::smallint[])[1:cardinality(c.conkey)] = c.conkey)
+      order by 1`);
+    expect(rows).toEqual([]);
+  });
+
+  // Supabase advisor 0006: two permissive policies for the same role and
+  // command are both evaluated on every row. Use one policy per command.
+  it("no table has two permissive policies for the same role and command", async () => {
+    const { rows } = await db.query(`
+      with expanded as (
+        select p.tablename, r.role, c.cmd, p.policyname
+        from pg_policies p
+        cross join lateral unnest(p.roles) as r(role)
+        cross join lateral unnest(case when p.cmd = 'ALL'
+                                       then array['SELECT', 'INSERT', 'UPDATE', 'DELETE']
+                                       else array[p.cmd] end) as c(cmd)
+        where p.schemaname = 'public' and p.permissive = 'PERMISSIVE'
+      )
+      select tablename, role, cmd, array_agg(policyname order by policyname) as policies
+      from expanded group by 1, 2, 3 having count(*) > 1 order by 1, 2, 3`);
+    expect(rows).toEqual([]);
+  });
+
   it("service-role-only RPCs are not callable by signed-in users", async () => {
     for (const fn of ["rate_limit_hit(text, integer, integer)", "claim_embedding_jobs(integer)"]) {
       const r = await row<{ ok: boolean }>(
