@@ -132,6 +132,38 @@ interface EditorialRow {
   og: MediaRow | null;
 }
 
+/**
+ * Gallery blocks store media ids; resolve them to public images in one query.
+ * Images that are missing or not public are left out.
+ */
+async function withGalleryImages(supabase: SupabaseClient<Database>, page: EditorialPage): Promise<EditorialPage> {
+  const ids = [...new Set(page.blocks.flatMap((b) => (b.type === "gallery" ? b.data.mediaIds : [])))];
+  if (!ids.length) return page;
+  const { data, error } = await supabase
+    .from("media")
+    .select("id, bucket, path, alt_text, width, height, caption, credit, visibility")
+    .in("id", ids);
+  if (error) fail("gallery images", error);
+  const byId = new Map(
+    data
+      .filter((m) => m.visibility === "public" && m.bucket !== "ugc-pending")
+      .map((m) => [
+        m.id,
+        { id: m.id, url: mediaUrl(m.bucket, m.path), alt: m.alt_text, width: m.width, height: m.height, caption: m.caption, credit: m.credit },
+      ]),
+  );
+  return {
+    ...page,
+    blocks: page.blocks.map((b) =>
+      b.type === "gallery" ? { ...b, images: b.data.mediaIds.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : [])) } : b,
+    ),
+  };
+}
+
+async function toEditorialPage(supabase: SupabaseClient<Database>, row: EditorialRow): Promise<EditorialPage> {
+  return withGalleryImages(supabase, toEditorial(row));
+}
+
 function toEditorial(row: EditorialRow): EditorialPage {
   return {
     id: row.id,
@@ -208,7 +240,7 @@ export async function loadDestinationPage(supabase: SupabaseClient<Database> | n
     lng: number | null;
   };
   return {
-    ...toEditorial(row),
+    ...(await toEditorialPage(supabase, row)),
     kind: row.kind,
     slug: row.slug,
     name: row.name,
@@ -274,7 +306,7 @@ export async function loadPoiPage(supabase: SupabaseClient<Database> | null, id:
     best_months: number[];
   };
   return {
-    ...toEditorial(row),
+    ...(await toEditorialPage(supabase, row)),
     kind: row.kind,
     category: row.category,
     slug: row.slug,
@@ -323,7 +355,7 @@ export async function loadGuidePage(supabase: SupabaseClient<Database> | null, i
     category: string;
     reading_minutes: number | null;
   };
-  return { ...toEditorial(row), slug: row.slug, title: row.title, category: row.category, readingMinutes: row.reading_minutes };
+  return { ...(await toEditorialPage(supabase, row)), slug: row.slug, title: row.title, category: row.category, readingMinutes: row.reading_minutes };
 }
 
 /* ---- itineraries -------------------------------------------------------- */
@@ -438,7 +470,7 @@ export async function loadItineraryPage(supabase: SupabaseClient<Database> | nul
       }),
     );
   return {
-    ...toEditorial(row),
+    ...(await toEditorialPage(supabase, row)),
     slug: row.slug,
     title: row.title,
     days: row.days,

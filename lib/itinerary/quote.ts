@@ -4,7 +4,8 @@ import { io } from "next/cache";
 import { z } from "zod";
 import { getSessionUser } from "@/lib/auth/session";
 import { notifyAdmin } from "@/lib/email/resend";
-import { publicEnv, siteUrl } from "@/lib/env";
+import { getWhatsappNumber } from "@/lib/data/settings";
+import { siteUrl } from "@/lib/env";
 import { localRateLimit, rateLimit } from "@/lib/rate-limit";
 import { getClientIp, privacyHash } from "@/lib/request";
 import { safeNextPath } from "@/lib/routes";
@@ -93,7 +94,7 @@ export async function requestQuote(input: unknown): Promise<QuoteResult> {
   const scheduled = scheduleTrip(q.plan, q.inputs, catalog);
   const plan = snapshotPlan(q.plan, scheduled);
   const shareUrl = q.shareUrl && q.shareUrl.startsWith(`${siteUrl}/`) ? q.shareUrl : null;
-  const whatsappUrl = whatsappLink(publicEnv.NEXT_PUBLIC_WHATSAPP_NUMBER, quoteText(plan, q.inputs, catalog, shareUrl));
+  const whatsappUrl = whatsappLink(await getWhatsappNumber(), quoteText(plan, q.inputs, catalog, shareUrl));
 
   const user = await getSessionUser();
   // Link the saved trip only if it really is this traveller's (RLS answers for us).

@@ -137,8 +137,8 @@ describe("seed", () => {
 
   it("exposes only public settings to anon", async () => {
     await asAnon(db, async (tx) => {
-      const { rows } = await tx.query<{ key: string }>(`select key from public.site_settings`);
-      expect(rows.map((r) => r.key)).toEqual(["ai_crawlers"]);
+      const { rows } = await tx.query<{ key: string }>(`select key from public.site_settings order by key`);
+      expect(rows.map((r) => r.key)).toEqual(["ai_crawlers", "analytics", "whatsapp"]);
     });
   });
 });

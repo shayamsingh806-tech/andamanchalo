@@ -66,6 +66,41 @@ Migration `20261205065641_reviews_stories.sql`.
 - **`get_story_trip(p_story_id)`**: the share id, title and day count of the trip linked to a published story, only while its owner keeps it shared.
 - **New photos go back to moderation.** `media_attachments_resubmit` sends an approved or rejected review or story back to `pending` when its author attaches a photo. Users can't set `media.uploaded_by` (it defaults to `auth.uid()`).
 
+### Changes made in Phase 6 (admin panel)
+
+Migration `20261205122217_admin_panel.sql`. Content, redirects, media, leads and settings already had the policies the panel needs (§6), so most of the panel writes through row-level security. The migration adds:
+
+- **Lead status history.** `leads_status_logged` (after update, only when `status` changes) writes a `lead_activities` row of kind `status_change` with the old and new status and `auth.uid()` as the actor. The history is complete whether the change came from the inbox, a script or SQL. Notes and contact records (`note`, `email`, `whatsapp`, `call`) are inserted by the inbox; only admins can read or write them.
+- **`admin_search_insights(p_days, p_limit)`** (editors; invoker rights, so the `search_logs` policy still applies). Returns JSON with:
+  - totals: searches, sessions, zero-result searches, clicks and average latency;
+  - AI answer outcomes by status;
+  - the top queries, and the queries that returned nothing;
+  - searches per day, counted on India time.
+
+  `search_logs` already holds scrubbed queries and daily salted session hashes, so nothing personal is exposed.
+- **`admin_stale_content(p_months)`** (editors). Lists three kinds of item:
+  - fact blocks (map and gallery blocks are left out);
+  - FAQs;
+  - transfer routes.
+
+  An item is listed when it is flagged `needs_verification`, was never verified, or was last verified more than `p_months` ago. Each row comes with the page that owns it.
+- **`admin_list_staff()` and `admin_find_user(p_email)`** (admins; definer, because they read `auth.users` emails): the team screen. Lookup is by exact email, ignoring case and surrounding spaces. Roles still change only through `admin_set_role()`, which refuses to remove your own admin role.
+- **Who edited a page.** `stamp_editor` (before insert or update on `destinations`, `pois`, `guides`, `itinerary_templates`):
+  - sets `created_by` on insert and keeps it from then on;
+  - sets `updated_by` to `auth.uid()`, so a client can't attribute an edit to someone else.
+
+  The service role and migrations (no `auth.uid()`) keep the values they pass.
+- **Two public settings**, inserted empty and never overwriting a saved value:
+  - `whatsapp = {number}`;
+  - `analytics = {ga4_id, clarity_id}`.
+
+  The site reads them first and falls back to `NEXT_PUBLIC_WHATSAPP_NUMBER` / `NEXT_PUBLIC_GA4_ID` / `NEXT_PUBLIC_CLARITY_ID`.
+- **Redirects are cached, not looked up per request.** The site loads the whole `redirects` table once into its data cache (refreshed when an editor saves a redirect or content changes). It matches in TypeScript (`lib/data/redirect-rules.ts`):
+  - an exact match first, then the longest prefix;
+  - chains are followed, and loops are dropped.
+
+  This runs only for URLs that no page answers. `resolve_redirect()` stays for scripts and tests. Hit counting is not wired up yet.
+
 ---
 
 ## 1. Conventions

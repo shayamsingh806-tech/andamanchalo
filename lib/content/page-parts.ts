@@ -13,5 +13,8 @@ export const allSources = (page: { sources: Source[]; blocks: ContentBlock[] }):
 export const otherBlocks = (blocks: readonly ContentBlock[], placed: readonly BlockType[]): ContentBlock[] =>
   blocks.filter((b) => !placed.includes(b.type));
 
-/** Block types no template renders as a section (shown elsewhere or not yet). */
-export const NEVER_SECTION: readonly BlockType[] = ["quick_answer", "gallery", "map"];
+/**
+ * Block types no template renders as a section: the quick answer sits at the
+ * top of every page, and the map is drawn from the page's coordinates.
+ */
+export const NEVER_SECTION: readonly BlockType[] = ["quick_answer", "map"];

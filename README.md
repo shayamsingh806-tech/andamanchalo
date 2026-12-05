@@ -213,6 +213,74 @@ are read by a moderator before anyone else sees them.
   but the pre-screen result isn't stored, photos aren't published on
   approval, and authors aren't emailed.
 
+## Admin panel
+
+`/admin`, for staff accounts only (give roles on the Team screen, or the
+first admin with `npm run db:grant-admin`). Each screen checks the role on
+the server, and row-level security checks it again in the database.
+
+| Screen | Who | What it does |
+|---|---|---|
+| Content (`/admin/content/<type>`) | Editors | Countries, regions, places, attractions, activities, guides, sample itineraries and authors: list, search, create drafts, edit, publish |
+| FAQs (`/admin/faqs`) | Editors | Every FAQ on the site, with duplicates and unverified answers flagged |
+| Stale content (`/admin/stale`) | Editors | Facts not verified in 3, 6 or 12 months, or never, linked to where to fix them |
+| Redirects (`/admin/redirects`) | Editors | Old URL → new URL (301, 302 or 308; exact or "and everything under it") |
+| Search insights (`/admin/insights`) | Editors | Searches per day, top queries, queries with no results, AI answer outcomes |
+| Moderation (`/admin/moderation`) | Moderators, editors | Reviews, stories and reports (see above) |
+| Leads (`/admin/leads`) | Admins | Quote requests by status (new, contacted, quoted, won, lost), notes and contact log, CSV export |
+| Settings (`/admin/settings`) | Admins | WhatsApp number, AI crawler access, review auto-approval, analytics IDs, AI rate limits |
+| Team (`/admin/team`) | Admins | Who has which staff role; find an account by email to give it one |
+
+**The page editor** has one tab per part of the page, each saved on its own:
+
+- **Details**: names, summary, quick answer, coordinates, tags and sources.
+- **Main text**: a Tiptap editor (headings, lists, links, quotes).
+- **Fact blocks**: quick answer, key facts, best time to visit, how to
+  reach, getting around, where to stay, what to expect, tips, key takeaways,
+  free text, table, image gallery and map. Each fact block has a "last
+  verified" date and a "Save and mark verified today" button.
+- **FAQs.**
+- **Days and stops** (sample itineraries).
+- **Images**: hero image, plus alt text and credits for every image.
+- **SEO**:
+  - slug, title, meta description, canonical, social image and noindex;
+  - a live Google result preview and the page's structured data;
+  - a checklist: word count, internal links, FAQ count, alt text and verified dates.
+- **Publish**: publish or republish, send for review, archive, delete (admins only).
+
+Saving a published page refreshes its cached HTML at once.
+
+**Notes**
+
+- **Redirects** are checked only for URLs no page answers, so a redirect
+  can't hide a live page. Chains are followed (up to 10 hops) and loops are
+  refused when you save.
+- **Slug changes** add a redirect from the old URL automatically.
+- **Facts that change** (prices, timings, ferries) belong in fact blocks, not
+  the main text, so they carry a verified date and appear on the stale report.
+- **Leads export** is a UTF-8 CSV that opens in Excel. Cells that start with
+  `=`, `+`, `-` or `@` get a leading `'`, so a traveller's text can't run as
+  a formula.
+- **Transfer routes** (ferries, flights) have no admin form yet; edit them in
+  the Supabase table editor.
+
+### Prices from booking partners
+
+`lib/providers/` gives every booking partner the same interface:
+`searchHotels`, `searchActivities`, `searchFlights`, `getPackage` and
+`createBooking`. Page components only talk to this interface, so switching to
+a live partner is a matter of setting `BOOKING_PROVIDER`.
+
+- **`mock`** (the default) returns clearly labelled demo hotels and prices.
+  Place pages show a "Check hotel prices" box using it in development and on
+  previews. On the production deployment the box is hidden until a real
+  provider is configured, so demo prices never reach travellers.
+- **`tbo`** and **`affiliate`** are stubs. They report "not configured" until
+  someone with a partner account implements the calls (see the comments in
+  each file).
+- `/api/offers/hotels` validates the search and allows 30 searches per hour
+  per visitor.
+
 ## Set up Supabase
 
 **Development project:** `andaman-chalo-dev` (project ref `jnhhtjzroegsspafarxz`,

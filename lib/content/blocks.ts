@@ -75,12 +75,25 @@ export const blockDataSchemas = {
 
 export type BlockData<T extends BlockType> = z.infer<(typeof blockDataSchemas)[T]>;
 
+/** An image of a gallery block, resolved from the media library by the page loader. */
+export interface BlockImage {
+  id: string;
+  url: string;
+  alt: string;
+  width: number | null;
+  height: number | null;
+  caption: string | null;
+  credit: string | null;
+}
+
 export interface BlockMeta {
   id: string;
   heading: string | null;
   verifiedAt: string | null;
   needsVerification: boolean;
   sources: Source[];
+  /** Gallery blocks only: their public images, in order. */
+  images?: BlockImage[];
 }
 
 export type ContentBlock = {

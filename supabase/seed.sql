@@ -22,7 +22,10 @@ insert into public.site_settings (key, value, is_public) values
   -- Itinerary engine tuning: straight-line km x road_factor approximates road
   -- distance when no route data exists. A planning heuristic, not a fact
   -- shown to users.
-  ('itinerary', '{"road_factor": 1.3}', false)
+  ('itinerary', '{"road_factor": 1.3}', false),
+  -- Edited in /admin/settings; empty values fall back to NEXT_PUBLIC_* env.
+  ('whatsapp', '{"number": null}', true),
+  ('analytics', '{"ga4_id": null, "clarity_id": null}', true)
 on conflict (key) do nothing;
 
 -- Interest tags used by search filters and the itinerary builder.

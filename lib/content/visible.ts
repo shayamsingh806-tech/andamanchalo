@@ -36,8 +36,7 @@ export function blockIsShown(block: ContentBlock): boolean {
     case "table":
       return block.data.rows.some((row) => row.slice(1).some(isShown));
     case "gallery":
-      // Rendered once galleries are wired to the media library (Phase 6).
-      return false;
+      return (block.images?.length ?? 0) > 0;
     case "map":
       return true;
   }

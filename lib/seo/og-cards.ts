@@ -3,11 +3,13 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { publicText } from "@/lib/content/todo";
 import { getContentIndex } from "@/lib/data/content-index";
+import type { IndexImage } from "@/lib/data/index-types";
 import { findActivity, findAttraction, findDestination, findPlace } from "@/lib/data/lookup";
 import { CONTENT_INDEX_TAG, CONTENT_TAG } from "@/lib/data/tags";
 import { getTravellerProfile } from "@/lib/reviews/traveller";
 import { getStoryBySlug } from "@/lib/stories/data";
 import type { OgCard } from "./og";
+import { ogPhoto } from "./og-photo";
 
 /**
  * Share-image text for each dynamic route, looked up in the cached content
@@ -18,9 +20,9 @@ import type { OgCard } from "./og";
  * null means "no such entry" or "no verified title"; the default card is used.
  */
 
-function card(eyebrow: string, title: string | null | undefined): OgCard | null {
+async function card(eyebrow: string, title: string | null | undefined, image?: IndexImage | null): Promise<OgCard | null> {
   const text = publicText(title);
-  return text ? { eyebrow, title: text } : null;
+  return text ? { eyebrow, title: text, photo: await ogPhoto(image?.url) } : null;
 }
 
 export async function destinationCard(
@@ -32,7 +34,7 @@ export async function destinationCard(
   const { country, region, place } = await params;
   const path = place ? [country, region, place] : [country, region];
   const entry = findDestination(await getContentIndex(), path);
-  return entry ? card("Destination guide", entry.label) : null;
+  return entry ? card("Destination guide", entry.label, entry.shareImage) : null;
 }
 
 export async function thingsToDoCard(params: Promise<{ place: string }>): Promise<OgCard | null> {
@@ -51,7 +53,7 @@ export async function activityCard(params: Promise<{ place: string; activity: st
   const index = await getContentIndex();
   const entry = findActivity(index, place, activity);
   const where = findPlace(index, place);
-  return entry ? card(where ? `Things to do in ${where.name}` : "Things to do", entry.label) : null;
+  return entry ? card(where ? `Things to do in ${where.name}` : "Things to do", entry.label, entry.shareImage) : null;
 }
 
 export async function attractionCard(params: Promise<{ slug: string }>): Promise<OgCard | null> {
@@ -62,7 +64,7 @@ export async function attractionCard(params: Promise<{ slug: string }>): Promise
   const entry = findAttraction(index, (await params).slug);
   if (!entry) return null;
   const where = index.destinations.find((d) => d.id === entry.destinationId);
-  return card(where ? `Attraction in ${where.name}` : "Attraction", entry.label);
+  return card(where ? `Attraction in ${where.name}` : "Attraction", entry.label, entry.shareImage);
 }
 
 export async function guideCard(params: Promise<{ slug: string }>): Promise<OgCard | null> {
@@ -71,7 +73,7 @@ export async function guideCard(params: Promise<{ slug: string }>): Promise<OgCa
   cacheLife("days");
   const { slug } = await params;
   const entry = (await getContentIndex()).guides.find((g) => g.slug === slug);
-  return entry ? card("Travel guide", entry.title) : null;
+  return entry ? card("Travel guide", entry.title, entry.shareImage) : null;
 }
 
 export async function itineraryCard(params: Promise<{ slug: string }>): Promise<OgCard | null> {
@@ -80,7 +82,7 @@ export async function itineraryCard(params: Promise<{ slug: string }>): Promise<
   cacheLife("days");
   const { slug } = await params;
   const entry = (await getContentIndex()).itineraries.find((i) => i.slug === slug);
-  return entry ? card("Sample itinerary", entry.title) : null;
+  return entry ? card("Sample itinerary", entry.title, entry.shareImage) : null;
 }
 
 export async function authorCard(params: Promise<{ author: string }>): Promise<OgCard | null> {

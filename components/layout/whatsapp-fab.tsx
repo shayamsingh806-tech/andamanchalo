@@ -1,10 +1,10 @@
-import { publicEnv } from "@/lib/env";
+import { getWhatsappNumber } from "@/lib/data/settings";
 import { site, whatsappLink } from "@/lib/site";
 
-/** Floating WhatsApp button; renders nothing until NEXT_PUBLIC_WHATSAPP_NUMBER is set. */
-export function WhatsAppFab() {
+/** Floating WhatsApp button; renders nothing until a number is set (admin settings or env). */
+export async function WhatsAppFab() {
   const href = whatsappLink(
-    publicEnv.NEXT_PUBLIC_WHATSAPP_NUMBER,
+    await getWhatsappNumber(),
     `Hi ${site.name}, I'd like help planning an Andaman trip.`,
   );
   if (!href) return null;

@@ -308,7 +308,11 @@ describe("audit log", () => {
       [w.destinations.place],
     );
     expect(entry.actor_id).toBe(w.users.editor);
-    expect(entry.diff).toEqual({ summary: { old: null, new: "Draft summary" } });
+    // updated_by is stamped from the signed-in editor (Phase 6), so it shows in the diff too.
+    expect(entry.diff).toEqual({
+      summary: { old: null, new: "Draft summary" },
+      updated_by: { old: null, new: w.users.editor },
+    });
 
     await expect(db.query(`update public.audit_log set action = 'x'`)).rejects.toThrow(/append-only/);
     await expect(db.query(`delete from public.audit_log`)).rejects.toThrow(/append-only/);

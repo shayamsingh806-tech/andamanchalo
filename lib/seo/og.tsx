@@ -2,9 +2,9 @@
  * Share images (Open Graph / Twitter cards) drawn with next/og.
  *
  * Every page gets a branded 1200 x 630 card with its own title, generated at
- * build time beside the page. Photos are not used yet: curated hero images
- * arrive with the media library (Phase 6), and a text card is better than a
- * stock photo that might show the wrong place.
+ * build time beside the page. Editorial pages put their share photo (the
+ * social image chosen in the admin SEO panel, else the hero image) behind
+ * the text; everything else gets the plain brand gradient.
  *
  * next/og supports a subset of CSS (flexbox only; every element with more
  * than one child needs display: flex).
@@ -21,6 +21,8 @@ export interface OgCard {
   /** Small line above the title, e.g. "Travel guide". */
   eyebrow: string;
   title: string;
+  /** JPEG data URL of the page's photo (see og-photo.ts), drawn behind the text. */
+  photo?: string | null;
 }
 
 /** Used for the home page and whenever a page has no verified title to show. */
@@ -46,7 +48,7 @@ function titleStyle(title: string) {
 }
 
 export function ogImage(card: OgCard | null): ImageResponse {
-  const { eyebrow, title } = card ?? DEFAULT_CARD;
+  const { eyebrow, title, photo } = card ?? DEFAULT_CARD;
   const { fontSize, max } = titleStyle(title);
   return new ImageResponse(
     <div
@@ -59,8 +61,27 @@ export function ogImage(card: OgCard | null): ImageResponse {
         padding: "64px 72px",
         color: "#ffffff",
         backgroundImage: `linear-gradient(135deg, ${c.lagoon} 0%, ${c.lagoon700} 100%)`,
+        position: "relative",
       }}
     >
+      {/* Drawn first, so the text paints on top; the scrim keeps it readable. */}
+      {photo ? (
+        // eslint-disable-next-line @next/next/no-img-element -- next/og draws plain <img>
+        <img src={photo} alt="" width={OG_SIZE.width} height={OG_SIZE.height} style={{ position: "absolute", top: 0, left: 0, objectFit: "cover" }} />
+      ) : null}
+      {photo ? (
+        <div
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            width: "100%",
+            height: "100%",
+            display: "flex",
+            backgroundImage: "linear-gradient(180deg, rgba(6,38,48,0.62) 0%, rgba(6,38,48,0.3) 45%, rgba(6,38,48,0.88) 100%)",
+          }}
+        />
+      ) : null}
       <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
         <div
           style={{

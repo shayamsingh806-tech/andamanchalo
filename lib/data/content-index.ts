@@ -63,22 +63,22 @@ export async function loadContentIndex(supabase: SupabaseClient<Database> | null
     supabase
       .from("destinations")
       .select(
-        "id, kind, slug, name, display_name, parent_id, summary, sort_order, lat, lng, noindex, updated_at, content_updated_at, destination_tags(tags(slug)), content_blocks(updated_at), faqs(updated_at), hero:media!destinations_hero_media_id_fkey(bucket, path, alt_text)",
+        "id, kind, slug, name, display_name, parent_id, summary, sort_order, lat, lng, noindex, updated_at, content_updated_at, destination_tags(tags(slug)), content_blocks(updated_at), faqs(updated_at), hero:media!destinations_hero_media_id_fkey(bucket, path, alt_text), og:media!destinations_og_media_id_fkey(bucket, path, alt_text)",
       ),
     supabase
       .from("pois")
       .select(
-        "id, kind, category, slug, name, display_name, destination_id, summary, lat, lng, noindex, duration_min_minutes, duration_max_minutes, price_min_inr, price_max_inr, updated_at, content_updated_at, poi_tags(tags(slug)), content_blocks(updated_at), faqs(updated_at), hero:media!pois_hero_media_id_fkey(bucket, path, alt_text)",
+        "id, kind, category, slug, name, display_name, destination_id, summary, lat, lng, noindex, duration_min_minutes, duration_max_minutes, price_min_inr, price_max_inr, updated_at, content_updated_at, poi_tags(tags(slug)), content_blocks(updated_at), faqs(updated_at), hero:media!pois_hero_media_id_fkey(bucket, path, alt_text), og:media!pois_og_media_id_fkey(bucket, path, alt_text)",
       ),
     supabase
       .from("guides")
       .select(
-        "id, slug, title, category, summary, primary_destination_id, noindex, updated_at, content_updated_at, guide_tags(tags(slug)), guide_destinations(destination_id), content_blocks(updated_at), faqs(updated_at), hero:media!guides_hero_media_id_fkey(bucket, path, alt_text)",
+        "id, slug, title, category, summary, primary_destination_id, noindex, updated_at, content_updated_at, guide_tags(tags(slug)), guide_destinations(destination_id), content_blocks(updated_at), faqs(updated_at), hero:media!guides_hero_media_id_fkey(bucket, path, alt_text), og:media!guides_og_media_id_fkey(bucket, path, alt_text)",
       ),
     supabase
       .from("itinerary_templates")
       .select(
-        "id, slug, title, days, region_id, summary, noindex, updated_at, content_updated_at, itinerary_template_tags(tags(slug)), itinerary_template_items(pois(destination_id), transfer_routes(from_destination_id, to_destination_id)), content_blocks(updated_at), faqs(updated_at), hero:media!itinerary_templates_hero_media_id_fkey(bucket, path, alt_text)",
+        "id, slug, title, days, region_id, summary, noindex, updated_at, content_updated_at, itinerary_template_tags(tags(slug)), itinerary_template_items(pois(destination_id), transfer_routes(from_destination_id, to_destination_id)), content_blocks(updated_at), faqs(updated_at), hero:media!itinerary_templates_hero_media_id_fkey(bucket, path, alt_text), og:media!itinerary_templates_og_media_id_fkey(bucket, path, alt_text)",
       ),
     supabase.from("authors").select("id, slug, name, updated_at").eq("is_active", true),
     supabase.from("rating_aggregates").select("target_key, review_count, rating_avg").gt("review_count", 0),
@@ -127,6 +127,7 @@ export async function loadContentIndex(supabase: SupabaseClient<Database> | null
         noindex: d.noindex,
         rating: ratingOf.get(`destination:${d.id}`) ?? null,
         image: image(d.hero),
+        shareImage: image(d.og) ?? image(d.hero),
         tags: tagSlugs(d.destination_tags),
         lastModified: latest(d.updated_at, d.content_updated_at, d.content_blocks, d.faqs),
       },
@@ -160,6 +161,7 @@ export async function loadContentIndex(supabase: SupabaseClient<Database> | null
         priceMax: p.price_max_inr,
         rating: ratingOf.get(`poi:${p.id}`) ?? null,
         image: image(p.hero),
+        shareImage: image(p.og) ?? image(p.hero),
         tags: tagSlugs(p.poi_tags),
         lastModified: latest(p.updated_at, p.content_updated_at, p.content_blocks, p.faqs),
       },
@@ -178,6 +180,7 @@ export async function loadContentIndex(supabase: SupabaseClient<Database> | null
     destinationIds: g.guide_destinations.map((x) => x.destination_id).filter((id) => visibleDestinations.has(id)),
     noindex: g.noindex,
     image: image(g.hero),
+        shareImage: image(g.og) ?? image(g.hero),
     tags: tagSlugs(g.guide_tags),
     lastModified: latest(g.updated_at, g.content_updated_at, g.content_blocks, g.faqs),
   }));
@@ -205,6 +208,7 @@ export async function loadContentIndex(supabase: SupabaseClient<Database> | null
         summary: t.summary,
         noindex: t.noindex,
         image: image(t.hero),
+        shareImage: image(t.og) ?? image(t.hero),
         tags: tagSlugs(t.itinerary_template_tags),
         lastModified: latest(t.updated_at, t.content_updated_at, t.content_blocks, t.faqs),
       },

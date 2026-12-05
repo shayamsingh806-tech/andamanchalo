@@ -2678,6 +2678,33 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_find_user: {
+        Args: {
+          p_email: string
+        }
+        Returns: {
+          user_id: string
+          email: string
+          display_name: string
+          roles: Database["public"]["Enums"]["app_role"][]
+        }[]
+      }
+      admin_list_staff: {
+        Args: never
+        Returns: {
+          user_id: string
+          email: string
+          display_name: string
+          roles: Database["public"]["Enums"]["app_role"][]
+        }[]
+      }
+      admin_search_insights: {
+        Args: {
+          p_days?: number
+          p_limit?: number
+        }
+        Returns: Json
+      }
       admin_set_role: {
         Args: {
           p_user_id: string
@@ -2685,6 +2712,23 @@ export type Database = {
           p_grant: boolean
         }
         Returns: undefined
+      }
+      admin_stale_content: {
+        Args: {
+          p_months?: number
+        }
+        Returns: {
+          item_type: string
+          item_id: string
+          owner_type: string
+          owner_id: string
+          owner_name: string
+          owner_status: Database["public"]["Enums"]["content_status"]
+          label: string
+          verified_at: string
+          needs_verification: boolean
+          updated_at: string
+        }[]
       }
       claim_embedding_jobs: {
         Args: {

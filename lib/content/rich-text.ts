@@ -119,6 +119,76 @@ export function readingMinutes(plain: string): number {
   return Math.max(1, Math.round(words / 200));
 }
 
+/* ---- Cleaning editor output ---- */
+
+export interface CleanOptions {
+  /** Heading levels kept; any other level becomes the smallest allowed one. */
+  headings: ReadonlyArray<2 | 3 | 4>;
+  /** Keep inline code marks. */
+  code: boolean;
+  /** Links to keep (others lose the link but keep their text). */
+  isAllowedHref: (href: string) => boolean;
+}
+
+const CLEAN_BLOCKS = new Set(["paragraph", "bulletList", "orderedList", "listItem", "blockquote"]);
+
+/**
+ * Reduce editor output (Tiptap JSON) to what the site renders before
+ * validating it. Anything else (pasted from elsewhere, or sent without the
+ * editor) keeps its text and loses its formatting, so one stray mark doesn't
+ * reject a whole document.
+ */
+export function cleanRichDoc(value: unknown, opts: CleanOptions): unknown {
+  if (!value || typeof value !== "object" || !Array.isArray((value as { content?: unknown }).content)) return value;
+  type Loose = { type?: unknown; text?: unknown; marks?: unknown; attrs?: { level?: unknown; href?: unknown }; content?: unknown };
+  const levels = [...opts.headings].sort();
+  const clean = (raw: unknown): RichNode[] => {
+    const n = raw as Loose;
+    if (!n || typeof n !== "object" || typeof n.type !== "string") return [];
+    if (n.type === "text") {
+      if (typeof n.text !== "string" || !n.text) return [];
+      const marks = (Array.isArray(n.marks) ? (n.marks as Loose[]) : []).flatMap((m): RichMark[] => {
+        if (m?.type === "bold" || m?.type === "italic") return [{ type: m.type }];
+        if (m?.type === "code" && opts.code) return [{ type: "code" }];
+        if (m?.type === "link" && typeof m.attrs?.href === "string" && opts.isAllowedHref(m.attrs.href)) {
+          return [{ type: "link", attrs: { href: m.attrs.href } }];
+        }
+        return [];
+      });
+      return [marks.length ? { type: "text", text: n.text, marks } : { type: "text", text: n.text }];
+    }
+    const content = Array.isArray(n.content) ? n.content.flatMap(clean) : [];
+    if (n.type === "heading") {
+      // A level we don't render (an H1 pasted in, say) becomes the smallest allowed heading.
+      const level = levels.find((l) => l === n.attrs?.level) ?? levels[levels.length - 1]!;
+      return [{ type: "heading", attrs: { level }, content }];
+    }
+    if (n.type === "hardBreak" || n.type === "horizontalRule") return [{ type: n.type }];
+    if (CLEAN_BLOCKS.has(n.type)) return [{ type: n.type as "paragraph", content }];
+    // Unknown block: keep its words as a paragraph.
+    const inline = content.filter((c) => c.type === "text" || c.type === "hardBreak");
+    return inline.length ? [{ type: "paragraph", content: inline }] : [];
+  };
+  return { type: "doc", content: (value as { content: unknown[] }).content.flatMap(clean) };
+}
+
+/** Internal paths or https links: the rule richDocSchema applies. */
+export const isAllowedRichHref = (href: string) => /^\/(?!\/)/.test(href) || /^https:\/\/[^\s]+$/.test(href);
+
+/** Every link in a document (for internal-link counts and pre-screens). */
+export function richTextLinks(doc: RichDoc | null): string[] {
+  const out: string[] = [];
+  const walk = (n: RichNode) => {
+    if (n.type === "text") {
+      for (const m of n.marks ?? []) if (m.type === "link") out.push(m.attrs.href);
+    } else if ("content" in n && n.content) {
+      n.content.forEach(walk);
+    }
+  };
+  doc?.content.forEach(walk);
+  return out;
+}
+
 /* ---- Builders used by the typed seed (content/seed) ---- */
 
 type Inline = string | RichNode;

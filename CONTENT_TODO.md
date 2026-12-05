@@ -29,7 +29,7 @@ pages and structured data.
 - [ ] `business.supportHours`: support hours (IST)
 - [ ] `business.gstin`: GSTIN
 - [ ] `business.tourismRegistration`: Andaman & Nicobar tourism department registration number (confirm whether one applies)
-- [ ] `NEXT_PUBLIC_WHATSAPP_NUMBER` (environment variable): WhatsApp business number. The WhatsApp button stays hidden until it is set.
+- [ ] WhatsApp business number: set it in **Admin → Settings → WhatsApp** (or the `NEXT_PUBLIC_WHATSAPP_NUMBER` environment variable, used while the setting is empty). The WhatsApp button stays hidden until one is set.
 
 <!-- BEGIN GENERATED: npm run content:todo (edit the seed, not this section) -->
 

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CalendarPlus } from "lucide-react";
-import { publicEnv } from "@/lib/env";
+import { getWhatsappNumber } from "@/lib/data/settings";
 import { routes } from "@/lib/routes";
 import { site, whatsappLink } from "@/lib/site";
 
@@ -9,9 +9,9 @@ import { site, whatsappLink } from "@/lib/site";
  * number is configured. A bar at the bottom on phones, a card in the sidebar
  * on desktop. Plain links: works without JavaScript.
  */
-export function StickyCta({ context, plannerQuery }: { context: string; plannerQuery?: string }) {
+export async function StickyCta({ context, plannerQuery }: { context: string; plannerQuery?: string }) {
   const wa = whatsappLink(
-    publicEnv.NEXT_PUBLIC_WHATSAPP_NUMBER,
+    await getWhatsappNumber(),
     `Hi ${site.name}, I'm planning a trip and have a question about ${context}.`,
   );
   const planner = plannerQuery ? `${routes.itineraryBuilder}?${plannerQuery}` : routes.itineraryBuilder;

@@ -23,6 +23,8 @@ interface IndexBase {
   summary: string | null;
   tags: string[];
   image: IndexImage | null;
+  /** Photo for the share card: the social image set in the SEO panel, else the hero. */
+  shareImage: IndexImage | null;
   /** Latest change to the page or any of its blocks/FAQs (sitemap lastmod). */
   lastModified: string;
 }

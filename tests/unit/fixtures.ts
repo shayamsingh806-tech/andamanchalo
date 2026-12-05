@@ -11,6 +11,7 @@ export const base = {
   summary: null,
   tags: [] as string[],
   image: null,
+  shareImage: null,
   lastModified: "2026-12-01T00:00:00Z",
   noindex: false,
 };

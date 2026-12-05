@@ -1,5 +1,6 @@
+import Image from "next/image";
 import { Car, CheckCircle2, Footprints, Lightbulb, Plane, Sailboat, Ship, type LucideIcon } from "lucide-react";
-import type { BlockData, BlockType, ContentBlock, Source } from "@/lib/content/blocks";
+import type { BlockData, BlockImage, BlockType, ContentBlock, Source } from "@/lib/content/blocks";
 import { isShown } from "@/lib/content/todo";
 import { blockIsShown, shownItems, shownRows } from "@/lib/content/visible";
 import { monthLong } from "@/lib/format";
@@ -298,9 +299,40 @@ export function BlockBody({ block }: { block: ContentBlock }) {
     case "table":
       return <TableBlock data={block.data} />;
     case "gallery":
+      return <GalleryGrid images={block.images ?? []} />;
     case "map":
       return null;
   }
+}
+
+/** Editorial photos in a responsive grid, each with its caption and credit. */
+export function GalleryGrid({ images }: { images: readonly BlockImage[] }) {
+  if (!images.length) return null;
+  return (
+    <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      {images.map((img) => (
+        <li key={img.id}>
+          <figure>
+            <Image
+              src={img.url}
+              alt={img.alt}
+              width={img.width ?? 1200}
+              height={img.height ?? 800}
+              sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
+              className="aspect-[4/3] w-full rounded-xl object-cover"
+            />
+            {img.caption || img.credit ? (
+              <figcaption className="mt-1.5 text-sm text-muted-foreground">
+                {img.caption}
+                {img.caption && img.credit ? " " : null}
+                {img.credit ? <span className="text-xs">Photo: {img.credit}</span> : null}
+              </figcaption>
+            ) : null}
+          </figure>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /** A block as a page section: question heading, body, last verified, sources. */

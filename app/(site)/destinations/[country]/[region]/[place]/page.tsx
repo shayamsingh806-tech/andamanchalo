@@ -16,6 +16,7 @@ import { RichText } from "@/components/content/rich-text";
 import { Section } from "@/components/content/section";
 import { SourcesList } from "@/components/content/sources-list";
 import { StickyCta } from "@/components/content/sticky-cta";
+import { HotelPrices } from "@/components/providers/hotel-prices";
 import { TransferList } from "@/components/content/transfer-list";
 import { JsonLd } from "@/components/seo/json-ld";
 import { findBlock, type BlockType } from "@/lib/content/blocks";
@@ -182,6 +183,7 @@ export default async function PlacePage({ params }: PageProps<"/destinations/[co
 
       {/* 7. Where to stay */}
       {stay && <BlockSection block={stay} title={`Where should I stay in ${entry.name}?`} />}
+      <HotelPrices place={entry.slug} placeName={entry.name} />
 
       {/* Further editorial content (tips, tables, long-form body) */}
       {page.body && <RichText doc={page.body} />}

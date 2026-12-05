@@ -1,10 +1,9 @@
 import "server-only";
 
-import { cacheLife, cacheTag } from "next/cache";
-import { notFound, permanentRedirect } from "next/navigation";
-import { getStaticSupabase } from "@/lib/supabase/static";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 import type { ContentIndex, IndexDestination, IndexPoi } from "./index-types";
-import { CONTENT_INDEX_TAG, CONTENT_TAG } from "./tags";
+import { resolveRedirect } from "./redirect-rules";
+import { getRedirectRules } from "./redirects";
 
 /**
  * Route param helpers shared by the content pages.
@@ -53,29 +52,16 @@ export function destinationCrumbs(index: ContentIndex, dest: IndexDestination) {
   ];
 }
 
-const VALID_PATH = /^(\/[a-z0-9]+(-[a-z0-9]+)*)+$/;
-
-/** Cached lookup in the redirects table (old slug -> new URL). */
-async function lookupRedirect(path: string): Promise<string | null> {
-  "use cache";
-  cacheTag(CONTENT_TAG, CONTENT_INDEX_TAG);
-  cacheLife("days");
-  const supabase = getStaticSupabase();
-  if (!supabase) return null;
-  const { data, error } = await supabase.rpc("resolve_redirect", { p_path: path });
-  if (error) throw new Error(`Redirect lookup failed for ${path}: ${error.message}`);
-  const to = data?.[0]?.to_path;
-  return to && to !== path ? to : null;
-}
-
 /**
- * A content URL that is not in the index: follow a recorded slug change with
- * a permanent redirect (308, treated like 301 by search engines), otherwise 404.
+ * A URL with no page: follow a matching redirect (slug changes are recorded
+ * automatically; editors add others in /admin/redirects), otherwise 404.
+ * 301 and 308 rules answer 308, 302 rules 307 (both keep the method).
  */
 export async function redirectOrNotFound(path: string): Promise<never> {
-  if (VALID_PATH.test(path)) {
-    const to = await lookupRedirect(path);
-    if (to) permanentRedirect(to);
+  const hit = path.length <= 500 ? resolveRedirect(path, await getRedirectRules()) : null;
+  if (hit) {
+    if (hit.permanent) permanentRedirect(hit.to);
+    redirect(hit.to);
   }
   notFound();
 }
