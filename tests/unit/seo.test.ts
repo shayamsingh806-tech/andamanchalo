@@ -48,6 +48,34 @@ describe("JSON-LD builders", () => {
     expect(rated.aggregateRating).toEqual({ "@type": "AggregateRating", ratingValue: 4.5, reviewCount: 12, bestRating: 5, worstRating: 1 });
   });
 
+  it("marks up visible reviews only alongside a real aggregate", () => {
+    const reviews = [
+      { title: "Clear water", body: "Calm and clear in the morning.", rating: 4, publishedAt: "2026-11-01T00:00:00Z", authorName: "Asha", authorPath: "/travellers/asha" },
+    ];
+    expect(touristAttractionJsonLd({ ...place, rating: null, reviews })!.review).toBeUndefined();
+    const rated = touristAttractionJsonLd({ ...place, rating: { count: 1, average: 4 }, reviews })!;
+    expect(rated.review).toEqual([
+      {
+        "@type": "Review",
+        name: "Clear water",
+        reviewBody: "Calm and clear in the morning.",
+        datePublished: "2026-11-01T00:00:00Z",
+        author: { "@type": "Person", name: "Asha", url: expect.stringMatching(/\/travellers\/asha$/) },
+        reviewRating: { "@type": "Rating", ratingValue: 4, bestRating: 5, worstRating: 1 },
+      },
+    ]);
+  });
+
+  it("credits a traveller story to the traveller's profile", () => {
+    const a = articleJsonLd({
+      headline: "Five slow days on Havelock",
+      path: "/stories/five-slow-days",
+      modifiedAt: "2026-12-01T00:00:00Z",
+      author: { name: "Asha", slug: "asha", path: "/travellers/asha", isTeam: false },
+    })!;
+    expect(a.author).toMatchObject({ "@type": "Person", name: "Asha", url: expect.stringMatching(/\/travellers\/asha$/) });
+  });
+
   it("never puts ratings on the organisation (self-serving reviews)", () => {
     expect(schemas.Organization.shape).not.toHaveProperty("aggregateRating");
     expect(Object.keys(organizationJsonLd()!)).not.toContain("aggregateRating");

@@ -12,11 +12,8 @@
 import type { ContentIndex, IndexDestination } from "@/lib/data/index-types";
 import { routes } from "@/lib/routes";
 
-/**
- * One file per content type. Stories join this list when the stories module
- * ships (Phase 4); a file with no URLs is left out of the index.
- */
-export const SITEMAP_FILES = ["pages", "destinations", "things-to-do", "attractions", "guides", "itineraries"] as const;
+/** One file per content type; a file with no URLs is left out of the index. */
+export const SITEMAP_FILES = ["pages", "destinations", "things-to-do", "attractions", "guides", "itineraries", "stories"] as const;
 export type SitemapFile = (typeof SITEMAP_FILES)[number];
 
 export const isSitemapFile = (value: string): value is SitemapFile =>
@@ -48,6 +45,12 @@ export function latest(dates: Array<string | undefined>): string | undefined {
 
 const indexable = <T extends { noindex: boolean }>(list: T[]) => list.filter((e) => !e.noindex);
 
+/** Traveller content that isn't in the content index: published stories. */
+export interface UgcSitemapData {
+  stories: Array<{ slug: string; updatedAt: string }>;
+}
+const NO_UGC: UgcSitemapData = { stories: [] };
+
 /** Places with their own things-to-do page: at least one indexable attraction or activity. */
 function thingsToDoPlaces(index: ContentIndex): Array<{ place: IndexDestination; lastModified?: string }> {
   return indexable(index.destinations)
@@ -61,7 +64,7 @@ function thingsToDoPlaces(index: ContentIndex): Array<{ place: IndexDestination;
 }
 
 /** The URLs in one sitemap file, in a stable order. */
-export function sitemapUrls(index: ContentIndex, file: SitemapFile): SitemapUrl[] {
+export function sitemapUrls(index: ContentIndex, file: SitemapFile, ugc: UgcSitemapData = NO_UGC): SitemapUrl[] {
   const destinations = indexable(index.destinations);
   const pois = indexable(index.pois);
   const guides = indexable(index.guides);
@@ -76,6 +79,7 @@ export function sitemapUrls(index: ContentIndex, file: SitemapFile): SitemapUrl[
         { path: routes.destinations, lastModified: latest(destinations.map((d) => d.lastModified)) },
         { path: routes.guides, lastModified: latest(guides.map((g) => g.lastModified)) },
         { path: routes.itineraries, lastModified: latest(itineraries.map((i) => i.lastModified)) },
+        { path: routes.reviews },
         ...index.authors.map((a) => ({ path: a.url, lastModified: a.lastModified })),
       ];
     }
@@ -98,13 +102,19 @@ export function sitemapUrls(index: ContentIndex, file: SitemapFile): SitemapUrl[
       return guides.map((g) => ({ path: g.url, lastModified: g.lastModified }));
     case "itineraries":
       return itineraries.map((i) => ({ path: i.url, lastModified: i.lastModified }));
+    case "stories":
+      if (ugc.stories.length === 0) return [];
+      return [
+        { path: routes.stories, lastModified: latest(ugc.stories.map((s) => s.updatedAt)) },
+        ...ugc.stories.map((s) => ({ path: routes.story(s.slug), lastModified: s.updatedAt })),
+      ];
   }
 }
 
 /** Index entries for the files that have at least one URL. */
-export function sitemapIndexEntries(index: ContentIndex): SitemapUrl[] {
+export function sitemapIndexEntries(index: ContentIndex, ugc: UgcSitemapData = NO_UGC): SitemapUrl[] {
   return SITEMAP_FILES.flatMap((file) => {
-    const urls = sitemapUrls(index, file);
+    const urls = sitemapUrls(index, file, ugc);
     if (urls.length === 0) return [];
     return [{ path: sitemapPath(file), lastModified: latest(urls.map((u) => u.lastModified)) }];
   });

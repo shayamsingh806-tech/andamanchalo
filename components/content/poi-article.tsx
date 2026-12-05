@@ -17,7 +17,11 @@ import { ContentLayout } from "./content-layout";
 import { FaqSection } from "./faq-section";
 import { QuickAnswer } from "./quick-answer";
 import { RelatedLinks } from "./related-links";
-import { ReviewsSummary } from "./reviews-summary";
+import { StoryTeasers } from "@/components/stories/story-teasers";
+import { getReviewsPage } from "@/lib/reviews/data";
+import { DEFAULT_REVIEW_QUERY } from "@/lib/reviews/schema";
+import { reviewsForJsonLd, ReviewsSummary } from "./reviews-summary";
+import { TravellerPhotos } from "./traveller-photos";
 import { RichText } from "./rich-text";
 import { Section } from "./section";
 import { SourcesList } from "./sources-list";
@@ -39,7 +43,7 @@ export function poiHeadline(entry: IndexPoi): string {
 
 const PLACED: BlockType[] = [...NEVER_SECTION, "key_facts", "what_to_expect", "tips"];
 
-export function PoiArticle({
+export async function PoiArticle({
   index,
   entry,
   place,
@@ -62,6 +66,9 @@ export function PoiArticle({
   ];
   const located = entry.lat != null && entry.lng != null;
   const question = entry.kind === "activity" ? `Is ${page.name} worth it?` : `Is ${page.name} worth visiting?`;
+  const target = { type: "poi" as const, id: entry.id };
+  // The same cached page the reviews block renders, for Review markup.
+  const firstReviews = rating ? (await getReviewsPage(target, DEFAULT_REVIEW_QUERY)).reviews : [];
 
   return (
     <ContentLayout
@@ -87,7 +94,9 @@ export function PoiArticle({
         <BlockSection key={b.id} block={b} />
       ))}
 
-      <ReviewsSummary summary={rating} name={page.name} />
+      <ReviewsSummary summary={rating} name={page.name} target={target} />
+      <TravellerPhotos target={target} name={page.name} />
+      <StoryTeasers placeId={place.id} placeName={place.name} />
       <FaqSection faqs={page.faqs} title={`${page.name} FAQs`} />
 
       <Section title={`Where is ${page.name}?`} id="map">
@@ -147,6 +156,7 @@ export function PoiArticle({
           sameAs: page.sameAs,
           containedIn: { name: place.name, path: place.url },
           rating,
+          reviews: reviewsForJsonLd(firstReviews),
         })}
       />
     </ContentLayout>

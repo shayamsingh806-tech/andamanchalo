@@ -20,6 +20,12 @@ export const routes = {
   stories: "/stories",
   story: (slug: string) => `/stories/${slug}`,
   reviews: "/reviews",
+  /** Write or edit your review: ?poi=<id>, ?destination=<id> or ?company=1 */
+  writeReview: (target: { type: "poi" | "destination"; id: string } | { type: "company" }) =>
+    target.type === "company" ? "/reviews/write?company=1" : `/reviews/write?${target.type}=${target.id}`,
+  /** New story, or ?id=<story id> to edit one of yours. */
+  writeStory: (id?: string) => (id ? `/stories/write?id=${id}` : "/stories/write"),
+  traveller: (username: string) => `/travellers/${username}`,
   search: "/search",
   itineraryBuilder: "/itinerary-builder",
   sharedTrip: (shareId: string) => `/trip/${shareId}`,
@@ -27,7 +33,10 @@ export const routes = {
   login: "/login",
   account: "/account",
   myTrips: "/account/trips",
+  myReviews: "/account/reviews",
+  myStories: "/account/stories",
   admin: "/admin",
+  moderation: "/admin/moderation",
   about: "/about",
   contact: "/contact",
   howWeReview: "/how-we-review",

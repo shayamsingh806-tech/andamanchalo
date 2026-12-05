@@ -54,8 +54,10 @@ describe("schema invariants", () => {
       where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'EXECUTE')
       order by 1`);
     // The search functions are invoker-rights reads of world-readable tables.
+    // get_story_trip only returns trips their owners have shared.
     expect(rows.map((r) => r.proname)).toEqual([
       "get_shared_trip",
+      "get_story_trip",
       "resolve_redirect",
       "search_candidates",
       "search_suggest",

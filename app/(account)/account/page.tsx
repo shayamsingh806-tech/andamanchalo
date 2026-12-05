@@ -10,8 +10,8 @@ import { getServerSupabase } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "My account" };
 
 /*
- * Account home. Saved trips live at /account/trips; reviews, stories,
- * profile editing, data export and account deletion arrive in later phases.
+ * Account home: saved trips, reviews and stories. Profile editing, data
+ * export and account deletion arrive in later phases.
  */
 export default function AccountPage() {
   return (
@@ -51,7 +51,30 @@ async function AccountSummary() {
           <Link href={routes.itineraryBuilder} className="font-semibold text-lagoon-700 hover:underline">
             plan a new trip
           </Link>
-          . Your reviews and stories will appear here too.
+          .
+        </p>
+      </div>
+      <div className="rounded-xl border p-6">
+        <h2 className="text-lg font-semibold">Reviews and stories</h2>
+        <p className="mt-1 text-muted-foreground">
+          <Link href={routes.myReviews} className="font-semibold text-lagoon-700 hover:underline">
+            My reviews
+          </Link>{" "}
+          and{" "}
+          <Link href={routes.myStories} className="font-semibold text-lagoon-700 hover:underline">
+            My stories
+          </Link>{" "}
+          show what you&apos;ve written and whether it&apos;s published.
+          {profile?.username ? (
+            <>
+              {" "}
+              Your public profile is at{" "}
+              <Link href={routes.traveller(profile.username)} className="font-semibold text-lagoon-700 hover:underline">
+                {routes.traveller(profile.username)}
+              </Link>
+              .
+            </>
+          ) : null}
         </p>
       </div>
       <div className="flex flex-wrap gap-3">

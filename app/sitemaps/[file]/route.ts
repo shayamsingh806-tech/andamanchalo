@@ -1,8 +1,9 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { getContentIndex } from "@/lib/data/content-index";
-import { CONTENT_INDEX_TAG, CONTENT_TAG } from "@/lib/data/tags";
+import { CONTENT_INDEX_TAG, CONTENT_TAG, STORIES_TAG } from "@/lib/data/tags";
 import { siteUrl } from "@/lib/env";
 import { isSitemapFile, SITEMAP_FILES, sitemapUrls, urlsetXml } from "@/lib/seo/sitemap";
+import { getStorySlugs } from "@/lib/stories/data";
 
 /** /sitemaps/{file}.xml, one per content type (see lib/seo/sitemap.ts). */
 
@@ -13,11 +14,12 @@ export function generateStaticParams() {
 /** XML for one file, or null for an unknown name. Prerendered; refreshed on publish. */
 async function sitemapBody(param: Promise<string>): Promise<string | null> {
   "use cache";
-  cacheTag(CONTENT_TAG, CONTENT_INDEX_TAG);
+  cacheTag(CONTENT_TAG, CONTENT_INDEX_TAG, STORIES_TAG);
   cacheLife("days");
   const name = (await param).replace(/\.xml$/, "");
   if (!isSitemapFile(name)) return null;
-  return urlsetXml(siteUrl, sitemapUrls(await getContentIndex(), name));
+  const [index, stories] = await Promise.all([getContentIndex(), name === "stories" ? getStorySlugs() : []]);
+  return urlsetXml(siteUrl, sitemapUrls(index, name, { stories }));
 }
 
 export async function GET(_request: Request, { params }: RouteContext<"/sitemaps/[file]">) {

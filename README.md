@@ -160,6 +160,59 @@ budget, pace and interests, needs) and builds it day by day.
   users) in the `itinerary_limits` site setting; 0 turns AI plans off. Saved
   trips are capped at 50 new trips a day per user in the database.
 
+## Reviews and stories
+
+Travellers write reviews of places, attractions, activities and of Andaman
+Chalo itself, and longer trip stories (`/stories`). Both need an account and
+are read by a moderator before anyone else sees them.
+
+- **Writing.** `/reviews/write?poi=<id>` (or `?destination=`, `?company=1`):
+  stars, optional aspect ratings, title, at least 50 characters, month
+  visited, who they travelled with, tips and up to 6 photos. One review per
+  person per item; editing sends it back to moderation. `/stories/write`:
+  title, cover, a rich-text body (Tiptap: headings, bold, italic, lists,
+  quotes and links), up to 30 photos, places visited, trip dates and,
+  optionally, one of their saved trips (shown while its share link is on).
+  Photos are resized and re-encoded in the browser (WebP), which drops EXIF
+  data including GPS, and wait in the private `ugc-pending` bucket. The
+  server re-encodes them again when they're published.
+- **Pre-screen.** After each submission (`lib/moderation/prescreen.ts`):
+  rules for links, phone numbers, emails and profanity, a duplicate-text check
+  (`similar_ugc`) and, when `ANTHROPIC_API_KEY` is set, an AI check for spam,
+  abuse, personal data, off-topic and promotional text. It only adds flags and
+  a risk score for the queue, then emails `ADMIN_NOTIFY_EMAIL`. It never
+  rejects anything, and it's told that negative opinions are fine.
+- **Moderating** (`/admin/moderation`, moderator role). Tabs for reviews,
+  stories and reports, each with the pre-screen result, near-duplicates, the
+  author's history and a warning when several accounts post from the same
+  network. Approve, reject with a reason, or remove; the author is emailed
+  the decision through Resend. Approving publishes the photos (copied to
+  `ugc-public` and credited to the author, so attraction galleries can use
+  them) and refreshes the pages. Moderators can post the owner's public
+  response; admins can mark a review verified by hand, with a note.
+- **Auto-approval** is off. An admin can turn it on in the moderation page
+  for authors with a minimum trust level (default 3, earned one per
+  published item); it still needs a clean AI screen.
+- **On the site.** Place, attraction and activity pages show the rating
+  breakdown, "X% recommend" (4 and 5 stars), aspect averages and the reviews,
+  sortable (recent, helpful, highest, lowest) and filterable (traveller type,
+  stars). Readers vote "helpful" and report reviews to the queue. Reviews
+  are verified automatically when the author has a confirmed booking or a
+  won enquiry with us. Place pages link "Real traveller stories from …".
+  Author profiles (`/travellers/<username>`) list their reviews, stories and
+  badges, and stay out of search until they have 3 published posts.
+- **Honesty rules.** We never remove a review for being negative, we don't
+  pay for or reward reviews, every rating counts in the average, and anyone
+  signed in can review (no gating). Review markup (JSON-LD) is used only on
+  attractions and activities; there is none about Andaman Chalo itself.
+- **Abuse limits.** Per-user rate limits in the server actions, daily caps in
+  the database (10 reviews and 3 stories a day), Turnstile on submit when
+  configured, banned accounts refused by the database, and the duplicate and
+  IP-cluster signals in the queue.
+- **Without the service-role key** submissions and moderation still work,
+  but the pre-screen result isn't stored, photos aren't published on
+  approval, and authors aren't emailed.
+
 ## Set up Supabase
 
 **Development project:** `andaman-chalo-dev` (project ref `jnhhtjzroegsspafarxz`,

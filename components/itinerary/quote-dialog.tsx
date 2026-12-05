@@ -2,11 +2,11 @@
 
 import { CheckCircle2, MessageCircle } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { publicEnv } from "@/lib/env";
+import { Turnstile, turnstileSiteKey } from "@/components/ui/turnstile";
 import { requestQuote, type QuoteResult } from "@/lib/itinerary/quote";
 import { QUOTE_CONSENT_TEXT } from "@/lib/itinerary/quote-consent";
 import type { TripInputs, TripPlan } from "@/lib/itinerary/schema";
@@ -17,50 +17,6 @@ import { routes } from "@/lib/routes";
  * team, then offers WhatsApp with the trip filled in. Turnstile runs only
  * when a site key is configured.
  */
-
-declare global {
-  interface Window {
-    turnstile?: {
-      render: (el: HTMLElement, options: { sitekey: string; callback: (token: string) => void; "expired-callback"?: () => void }) => string;
-      remove: (id: string) => void;
-    };
-  }
-}
-
-const TURNSTILE_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-
-function Turnstile({ siteKey, onToken }: { siteKey: string; onToken: (token: string | null) => void }) {
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    let widget: string | null = null;
-    let cancelled = false;
-    const render = () => {
-      if (cancelled || !box.current || !window.turnstile) return;
-      widget = window.turnstile.render(box.current, {
-        sitekey: siteKey,
-        callback: (token) => onToken(token),
-        "expired-callback": () => onToken(null),
-      });
-    };
-    if (window.turnstile) {
-      render();
-    } else {
-      let script = document.querySelector<HTMLScriptElement>(`script[src="${TURNSTILE_SRC}"]`);
-      if (!script) {
-        script = document.createElement("script");
-        script.src = TURNSTILE_SRC;
-        script.async = true;
-        document.head.appendChild(script);
-      }
-      script.addEventListener("load", render);
-    }
-    return () => {
-      cancelled = true;
-      if (widget && window.turnstile) window.turnstile.remove(widget);
-    };
-  }, [siteKey, onToken]);
-  return <div ref={box} className="min-h-16" />;
-}
 
 export function QuoteDialog({
   open,
@@ -81,7 +37,7 @@ export function QuoteDialog({
   const [result, setResult] = useState<QuoteResult | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const formId = useId();
-  const siteKey = publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+  const siteKey = turnstileSiteKey;
   const done = result?.ok === true;
 
   const submit = (form: HTMLFormElement) => {
@@ -180,7 +136,7 @@ export function QuoteDialog({
                 </Link>
               </span>
             </label>
-            {siteKey ? <Turnstile siteKey={siteKey} onToken={setToken} /> : null}
+            {siteKey ? <Turnstile onToken={setToken} /> : null}
             {result?.ok === false ? (
               <p role="alert" className="text-sm text-destructive">
                 {result.message}

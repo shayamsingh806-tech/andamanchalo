@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { LogOutIcon, MapIcon, ShieldIcon, UserIcon } from "lucide-react";
+import { BookOpenIcon, LogOutIcon, MapIcon, ShieldIcon, StarIcon, UserIcon } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -121,8 +121,18 @@ export function AccountMenu() {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link href={`${routes.account}/trips`}>
+          <Link href={routes.myTrips}>
             <MapIcon aria-hidden="true" /> My trips
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href={routes.myReviews}>
+            <StarIcon aria-hidden="true" /> My reviews
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href={routes.myStories}>
+            <BookOpenIcon aria-hidden="true" /> My stories
           </Link>
         </DropdownMenuItem>
         {state.isStaff ? (

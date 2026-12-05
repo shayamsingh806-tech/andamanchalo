@@ -9,47 +9,51 @@ import { TodoText } from "./todo-text";
  * mark types validated by lib/content/rich-text.ts exist here, so unknown
  * content can never inject markup. No client JavaScript is shipped.
  */
-export function RichText({ doc, className }: { doc: RichDoc | null; className?: string }) {
+export function RichText({ doc, className, ugc = false }: { doc: RichDoc | null; className?: string; ugc?: boolean }) {
   if (!doc || doc.content.length === 0) return null;
-  return <div className={cn("prose-content", className)}>{renderNodes(doc.content)}</div>;
+  return <div className={cn("prose-content", className)}>{renderNodes(doc.content, ugc)}</div>;
 }
 
-function renderNodes(nodes: readonly RichNode[] | undefined): ReactNode {
-  return nodes?.map((node, i) => <RenderNode key={i} node={node} />);
+/**
+ * `ugc`: written by a traveller, not by us. Links are marked rel="ugc" and
+ * text is shown as written (no TODO-VERIFY placeholder handling).
+ */
+function renderNodes(nodes: readonly RichNode[] | undefined, ugc: boolean): ReactNode {
+  return nodes?.map((node, i) => <RenderNode key={i} node={node} ugc={ugc} />);
 }
 
 function plainText(nodes: readonly RichNode[] | undefined): string {
   return (nodes ?? []).map((n) => (n.type === "text" ? n.text : "")).join("");
 }
 
-function RenderNode({ node }: { node: RichNode }): ReactNode {
+function RenderNode({ node, ugc }: { node: RichNode; ugc: boolean }): ReactNode {
   switch (node.type) {
     case "text":
-      return applyMarks(<TodoText value={node.text} />, node.marks);
+      return applyMarks(ugc ? node.text : <TodoText value={node.text} />, node.marks, ugc);
     case "hardBreak":
       return <br />;
     case "horizontalRule":
       return <hr />;
     case "paragraph":
-      return <p>{renderNodes(node.content)}</p>;
+      return <p>{renderNodes(node.content, ugc)}</p>;
     case "heading": {
       const Tag = `h${node.attrs.level}` as "h2" | "h3" | "h4";
       // H2s get stable anchors (table of contents, deep links from llms.txt).
       const id = node.attrs.level === 2 ? anchorId(plainText(node.content)) : undefined;
-      return <Tag id={id}>{renderNodes(node.content)}</Tag>;
+      return <Tag id={id}>{renderNodes(node.content, ugc)}</Tag>;
     }
     case "bulletList":
-      return <ul>{renderNodes(node.content)}</ul>;
+      return <ul>{renderNodes(node.content, ugc)}</ul>;
     case "orderedList":
-      return <ol>{renderNodes(node.content)}</ol>;
+      return <ol>{renderNodes(node.content, ugc)}</ol>;
     case "listItem":
-      return <li>{renderNodes(node.content)}</li>;
+      return <li>{renderNodes(node.content, ugc)}</li>;
     case "blockquote":
-      return <blockquote>{renderNodes(node.content)}</blockquote>;
+      return <blockquote>{renderNodes(node.content, ugc)}</blockquote>;
   }
 }
 
-function applyMarks(children: ReactNode, marks: readonly RichMark[] | undefined): ReactNode {
+function applyMarks(children: ReactNode, marks: readonly RichMark[] | undefined, ugc: boolean): ReactNode {
   let out = children;
   for (const mark of marks ?? []) {
     switch (mark.type) {
@@ -64,10 +68,12 @@ function applyMarks(children: ReactNode, marks: readonly RichMark[] | undefined)
         break;
       case "link":
         out = mark.attrs.href.startsWith("/") ? (
-          <Link href={mark.attrs.href}>{out}</Link>
+          <Link href={mark.attrs.href} rel={ugc ? "ugc" : undefined}>
+            {out}
+          </Link>
         ) : (
           // External links: no referrer leakage, no opener access.
-          <a href={mark.attrs.href} rel="noopener noreferrer nofollow" target="_blank">
+          <a href={mark.attrs.href} rel={ugc ? "noopener noreferrer nofollow ugc" : "noopener noreferrer nofollow"} target="_blank">
             {out}
           </a>
         );

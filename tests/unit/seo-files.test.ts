@@ -55,7 +55,8 @@ describe("sitemaps", () => {
 
   it("knows its file names", () => {
     expect(isSitemapFile("guides")).toBe(true);
-    expect(isSitemapFile("stories")).toBe(false);
+    expect(isSitemapFile("stories")).toBe(true);
+    expect(isSitemapFile("travellers")).toBe(false);
     expect(isSitemapFile("../etc")).toBe(false);
   });
 
@@ -90,6 +91,21 @@ describe("sitemaps", () => {
     expect(files).toContain("/sitemaps/guides.xml");
     // The only itinerary is noindex.
     expect(files).not.toContain("/sitemaps/itineraries.xml");
+  });
+
+  it("lists published stories in their own file, dated by their last change", () => {
+    const stories = [
+      { slug: "five-slow-days", updatedAt: "2026-11-30T00:00:00Z" },
+      { slug: "neil-by-bike", updatedAt: "2026-12-02T00:00:00Z" },
+    ];
+    expect(sitemapUrls(index(), "stories", { stories })).toEqual([
+      { path: "/stories", lastModified: "2026-12-02T00:00:00Z" },
+      { path: "/stories/five-slow-days", lastModified: "2026-11-30T00:00:00Z" },
+      { path: "/stories/neil-by-bike", lastModified: "2026-12-02T00:00:00Z" },
+    ]);
+    expect(sitemapIndexEntries(index(), { stories }).map((f) => f.path)).toContain("/sitemaps/stories.xml");
+    // No published stories: no stories file.
+    expect(sitemapIndexEntries(index()).map((f) => f.path)).not.toContain("/sitemaps/stories.xml");
   });
 
   it("renders absolute, escaped URLs with ISO lastmod, and no lastmod when unknown", () => {

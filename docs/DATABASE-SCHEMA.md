@@ -52,6 +52,20 @@ Migration `20261205020514_itinerary_builder.sql`.
 - **`site_settings.itinerary_limits`** (private): `{guest_per_hour: 5, user_per_hour: 20}`, AI-generated plans per hour. 0 turns AI plans off for that group; the quick planner (no AI) still works.
 - **The engine's road factor is a constant** (`ROAD_FACTOR` in `lib/itinerary/geo.ts`), not read from the `itinerary` setting, because the same engine runs in the browser while the traveller edits. The setting stays reserved for later tuning.
 - **Plans are stored as validated JSON** (`lib/itinerary/schema.ts`, `v: 1`): days of items that reference `pois` and `transfer_routes` by id, plus custom notes. Saving snapshots the engine's estimated times into the plan so shared links and PDFs match the editor. Shared trips are read through `get_shared_trip()`, which returns only the share fields.
+
+### Changes made in Phase 5 (reviews and stories)
+
+Migration `20261205065641_reviews_stories.sql`.
+
+- **Column-level reads on `reviews` and `stories`.** `anon` and `authenticated` can select only the columns pages need, so `select *` is refused: list the columns. The AI screen, abuse hashes (`ip_hash`, `ua_hash`) and the verification note are hidden; moderators read them through **`ugc_moderation_info(p_kind, p_ids)`**, which returns the screen, flags, risk and note, the author's approved and rejected counts, and how many accounts posted from the same keyed IP hash in the last 90 days (the IP-cluster flag in the queue). `rejection_reason` stays readable so authors see why.
+- **Author foreign keys** `reviews_author_fkey`, `stories_author_fkey` and `user_badges_profile_fkey` point at `profiles`, so the API can embed the author (`author:profiles!reviews_author_fkey(...)`).
+- **Automatic "Verified traveller".** `verify_reviews_for_user()` marks a user's unverified reviews `booking_match` (confirmed or completed booking) or `lead_match` (a won lead from their account or sign-in email). It runs when a review is written and when a lead or booking changes. Manual verification by an admin (with a note) is never overwritten.
+- **Badges and trust.** `refresh_contributor()` keeps `top_contributor` (10+ published reviews and stories) and `verified_traveller` (a published, verified review) in step with the content. `trust_level` rises by one per published item up to 5 and is never lowered automatically; admins set it by hand. Auto-approval (off by default, `site_settings.auto_approve = {enabled, min_trust_level: 3}`) reads it.
+- **Triggers compare old and new values.** `update of <column>` triggers don't fire when a BEFORE trigger changes the column, so an author's edit (which sends a post back to `pending`) left the rating aggregate and badges stale. `reviews_after_update`, `reviews_contributor_update` and `stories_contributor_update` use `when (old.* is distinct from new.*)` instead.
+- **`similar_ugc(p_kind, p_id, p_threshold, p_limit)`** (moderators and service role): trigram similarity against other reviews or stories, flagging near-duplicates and same-author reposts for the pre-screen and the queue.
+- **`get_story_trip(p_story_id)`**: the share id, title and day count of the trip linked to a published story, only while its owner keeps it shared.
+- **New photos go back to moderation.** `media_attachments_resubmit` sends an approved or rejected review or story back to `pending` when its author attaches a photo. Users can't set `media.uploaded_by` (it defaults to `auth.uid()`).
+
 ---
 
 ## 1. Conventions

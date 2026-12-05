@@ -5,6 +5,8 @@ import { publicText } from "@/lib/content/todo";
 import { getContentIndex } from "@/lib/data/content-index";
 import { findActivity, findAttraction, findDestination, findPlace } from "@/lib/data/lookup";
 import { CONTENT_INDEX_TAG, CONTENT_TAG } from "@/lib/data/tags";
+import { getTravellerProfile } from "@/lib/reviews/traveller";
+import { getStoryBySlug } from "@/lib/stories/data";
 import type { OgCard } from "./og";
 
 /**
@@ -88,4 +90,19 @@ export async function authorCard(params: Promise<{ author: string }>): Promise<O
   const { author } = await params;
   const entry = (await getContentIndex()).authors.find((a) => a.slug === author);
   return entry ? card("Andaman Chalo team", entry.name) : null;
+}
+
+/** Published stories only (getStoryBySlug reads approved rows, cached under the story tags). */
+export async function storyCard(params: Promise<{ slug: string }>): Promise<OgCard | null> {
+  "use cache";
+  cacheLife("days");
+  const story = await getStoryBySlug((await params).slug);
+  return story ? card("Traveller story", story.title) : null;
+}
+
+export async function travellerCard(params: Promise<{ username: string }>): Promise<OgCard | null> {
+  "use cache";
+  cacheLife("days");
+  const profile = await getTravellerProfile((await params).username);
+  return profile ? card("Andaman Chalo traveller", profile.displayName) : null;
 }

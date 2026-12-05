@@ -545,12 +545,24 @@ export interface RatingSummary {
   average: number | null;
   distribution: [number, number, number, number, number];
   recommendPct: number | null;
+  /** Average of each aspect rated by at least one reviewer, e.g. { value: 4.2 }. */
+  aspects: Partial<Record<"value" | "experience" | "safety" | "staff" | "cleanliness", number>>;
   bestMonth: number | null;
   bestMonthReviews: number | null;
 }
 
-/** Aggregate for a destination or POI, or null when there are no reviews yet. */
-export async function getRatingSummary(type: "destination" | "poi", id: string): Promise<RatingSummary | null> {
+function aspectAverages(value: unknown): RatingSummary["aspects"] {
+  const out: RatingSummary["aspects"] = {};
+  if (!value || typeof value !== "object") return out;
+  for (const key of ["value", "experience", "safety", "staff", "cleanliness"] as const) {
+    const n = Number((value as Record<string, unknown>)[key]);
+    if (Number.isFinite(n) && n >= 1 && n <= 5) out[key] = n;
+  }
+  return out;
+}
+
+/** Aggregate for a destination or POI (id) or for Andaman Chalo itself ("company"), or null with no reviews yet. */
+export async function getRatingSummary(type: "destination" | "poi" | "company", id: string): Promise<RatingSummary | null> {
   "use cache";
   cacheTag(CONTENT_TAG, entityTag("ratings", id));
   cacheLife("days");
@@ -558,8 +570,8 @@ export async function getRatingSummary(type: "destination" | "poi", id: string):
   if (!supabase) return null;
   const { data, error } = await supabase
     .from("rating_aggregates")
-    .select("review_count, verified_count, rating_avg, dist_1, dist_2, dist_3, dist_4, dist_5, recommend_pct, best_month, best_month_n")
-    .eq("target_key", `${type}:${id}`)
+    .select("review_count, verified_count, rating_avg, dist_1, dist_2, dist_3, dist_4, dist_5, recommend_pct, aspect_avgs, best_month, best_month_n")
+    .eq("target_key", type === "company" ? "company" : `${type}:${id}`)
     .maybeSingle();
   if (error) fail(`ratings ${type}:${id}`, error);
   if (!data || data.review_count === 0) return null;
@@ -569,6 +581,7 @@ export async function getRatingSummary(type: "destination" | "poi", id: string):
     average: data.rating_avg,
     distribution: [data.dist_1, data.dist_2, data.dist_3, data.dist_4, data.dist_5],
     recommendPct: data.recommend_pct,
+    aspects: aspectAverages(data.aspect_avgs),
     bestMonth: data.best_month,
     bestMonthReviews: data.best_month_n,
   };

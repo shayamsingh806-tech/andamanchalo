@@ -8,10 +8,20 @@ export const CONTENT_INDEX_TAG = "content-index";
 /** Public site_settings rows (robots.txt crawler toggles). */
 export const SETTINGS_TAG = "site-settings";
 
-export type EntityType = "destination" | "poi" | "guide" | "itinerary" | "author" | "ratings";
+/** Approved traveller stories: the /stories list, place-page teasers, the sitemap. */
+export const STORIES_TAG = "stories";
+/** Approved reviews across the site (the /reviews hub, company reviews). */
+export const REVIEWS_TAG = "reviews";
+
+/**
+ * "ratings:<target>" covers a target's aggregate and its review lists (the
+ * target is a destination or POI id, or "company"). "story:<id>" is one
+ * story page; "traveller:<user id>" is one public profile.
+ */
+export type EntityType = "destination" | "poi" | "guide" | "itinerary" | "author" | "ratings" | "story" | "traveller";
 
 export const entityTag = (type: EntityType, id: string) => `${type}:${id}`;
 
 /** Tags the revalidate webhook accepts. */
 export const REVALIDATE_TAG_PATTERN =
-  /^(content|content-index|site-settings|(destination|poi|guide|itinerary|author|ratings):[0-9a-f-]{36})$/;
+  /^(content|content-index|site-settings|stories|reviews|ratings:company|(destination|poi|guide|itinerary|author|ratings|story|traveller):[0-9a-f-]{36})$/;

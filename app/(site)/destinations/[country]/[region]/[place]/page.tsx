@@ -10,6 +10,8 @@ import { PlacesMap } from "@/components/content/places-map";
 import { QuickAnswer } from "@/components/content/quick-answer";
 import { RelatedLinks } from "@/components/content/related-links";
 import { ReviewsSummary } from "@/components/content/reviews-summary";
+import { TravellerPhotos } from "@/components/content/traveller-photos";
+import { StoryTeasers } from "@/components/stories/story-teasers";
 import { RichText } from "@/components/content/rich-text";
 import { Section } from "@/components/content/section";
 import { SourcesList } from "@/components/content/sources-list";
@@ -214,7 +216,9 @@ export default async function PlacePage({ params }: PageProps<"/destinations/[co
       <PlacesMap pois={pois} title={`Where are the things to do in ${entry.name}?`} />
 
       {/* 10. Traveller reviews */}
-      <ReviewsSummary summary={rating} name={entry.name} />
+      <ReviewsSummary summary={rating} name={entry.name} target={{ type: "destination", id: entry.id }} />
+      <TravellerPhotos target={{ type: "destination", id: entry.id }} name={entry.name} />
+      <StoryTeasers placeId={entry.id} placeName={entry.name} />
 
       {/* 11. FAQs */}
       <FaqSection faqs={page.faqs} title={`${entry.name} FAQs`} />

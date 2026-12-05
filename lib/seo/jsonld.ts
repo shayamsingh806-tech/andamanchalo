@@ -47,6 +47,19 @@ const aggregateRating = z.object({
   bestRating: z.literal(5),
   worstRating: z.literal(1),
 });
+const review = z.object({
+  "@type": z.literal("Review"),
+  name: text.max(120),
+  reviewBody: text.max(5000),
+  datePublished: isoDate.optional(),
+  author: z.object({ "@type": z.literal("Person"), name: text, url: absoluteUrl.optional() }),
+  reviewRating: z.object({
+    "@type": z.literal("Rating"),
+    ratingValue: z.number().int().min(1).max(5),
+    bestRating: z.literal(5),
+    worstRating: z.literal(1),
+  }),
+});
 const publisher = z.object({
   "@type": z.literal("Organization"),
   "@id": absoluteUrl,
@@ -109,6 +122,7 @@ export const schemas = {
     containedInPlace: named.optional(),
     sameAs: z.array(absoluteUrl).optional(),
     aggregateRating: aggregateRating.optional(),
+    review: z.array(review).max(10).optional(),
   }),
   TouristTrip: z.object({
     "@context": context,
@@ -218,6 +232,8 @@ const publisherRef = {
 export interface AgentInput {
   name: string;
   slug: string;
+  /** Profile page path; defaults to the team page /team/<slug>. */
+  path?: string;
   isTeam: boolean;
   jobTitle?: string | null;
   photoUrl?: string | null;
@@ -230,7 +246,7 @@ function agentOf(a: AgentInput) {
   return {
     "@type": a.isTeam ? ("Organization" as const) : ("Person" as const),
     name: a.name,
-    url: absolute(`/team/${a.slug}`),
+    url: absolute(a.path ?? `/team/${a.slug}`),
     jobTitle: a.isTeam ? undefined : clean(a.jobTitle),
     image: a.photoUrl ?? undefined,
     sameAs: httpsOnly(a.sameAs),
@@ -324,9 +340,33 @@ export function aggregateRatingFor(summary: { count: number; average: number | n
   };
 }
 
+/** A traveller's review as schema.org Review (only alongside the visible review). */
+export interface ReviewInput {
+  title: string;
+  body: string;
+  rating: number;
+  publishedAt: string | null;
+  authorName: string;
+  authorPath?: string | null;
+}
+
+const reviewOf = (r: ReviewInput) => ({
+  "@type": "Review" as const,
+  name: r.title,
+  reviewBody: r.body,
+  datePublished: r.publishedAt ?? undefined,
+  author: { "@type": "Person" as const, name: r.authorName, url: r.authorPath ? absolute(r.authorPath) : undefined },
+  reviewRating: { "@type": "Rating" as const, ratingValue: r.rating, bestRating: 5 as const, worstRating: 1 as const },
+});
+
 export function touristAttractionJsonLd(
-  input: PlaceInput & { rating?: { count: number; average: number | null } | null },
+  input: PlaceInput & {
+    rating?: { count: number; average: number | null } | null;
+    /** Reviews shown on the page (Google requires marked-up reviews to be visible). */
+    reviews?: ReviewInput[];
+  },
 ) {
+  const aggregate = aggregateRatingFor(input.rating ?? null);
   return validateJsonLd("TouristAttraction", {
     "@context": "https://schema.org",
     "@type": "TouristAttraction",
@@ -340,7 +380,9 @@ export function touristAttractionJsonLd(
       ? { "@type": "TouristDestination", name: input.containedIn.name, url: absolute(input.containedIn.path) }
       : undefined,
     sameAs: httpsOnly(input.sameAs),
-    aggregateRating: aggregateRatingFor(input.rating ?? null),
+    aggregateRating: aggregate,
+    // Individual reviews only go with an aggregate (same policy: third-party places only).
+    review: aggregate && input.reviews?.length ? input.reviews.slice(0, 10).map(reviewOf) : undefined,
   });
 }
 
@@ -429,7 +471,7 @@ export function profilePageJsonLd(input: AgentInput & { modifiedAt?: string | nu
   return validateJsonLd("ProfilePage", {
     "@context": "https://schema.org",
     "@type": "ProfilePage",
-    url: absolute(`/team/${input.slug}`),
+    url: absolute(input.path ?? `/team/${input.slug}`),
     dateModified: input.modifiedAt ?? undefined,
     mainEntity: agentOf(input),
   });

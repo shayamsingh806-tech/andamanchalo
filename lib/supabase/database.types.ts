@@ -2024,6 +2024,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "reviews_author_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "reviews_destination_id_fkey"
             columns: ["destination_id"]
             isOneToOne: false
@@ -2376,6 +2383,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "stories_author_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "stories_cover_media_id_fkey"
             columns: ["cover_media_id"]
             isOneToOne: false
@@ -2628,7 +2642,15 @@ export type Database = {
           badge?: string
           awarded_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "user_badges_profile_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -2698,6 +2720,16 @@ export type Database = {
           p_share_id: string
         }
         Returns: Json
+      }
+      get_story_trip: {
+        Args: {
+          p_story_id: string
+        }
+        Returns: {
+          share_id: string
+          title: string
+          days: number
+        }[]
       }
       moderate_review: {
         Args: {
@@ -2821,6 +2853,37 @@ export type Database = {
           p_booking_id?: string
         }
         Returns: undefined
+      }
+      similar_ugc: {
+        Args: {
+          p_kind: string
+          p_id: string
+          p_threshold?: number
+          p_limit?: number
+        }
+        Returns: {
+          id: string
+          user_id: string
+          status: Database["public"]["Enums"]["moderation_status"]
+          similarity: number
+          same_author: boolean
+        }[]
+      }
+      ugc_moderation_info: {
+        Args: {
+          p_kind: string
+          p_ids: string[]
+        }
+        Returns: {
+          id: string
+          ai_screen: Json
+          ai_flags: string[]
+          ai_risk: number
+          verification_note: string
+          ip_accounts: number
+          author_approved: number
+          author_rejected: number
+        }[]
       }
     }
     Enums: {
