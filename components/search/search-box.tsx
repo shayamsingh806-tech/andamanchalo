@@ -72,10 +72,13 @@ export function SearchBox({
   id = "site-search",
   defaultValue = "",
   placeholder = "Search beaches, scuba, ferries…",
+  landmarkLabel = "Site search",
   onNavigate,
 }: {
   className?: string;
   id?: string;
+  /** Name of the search landmark; must differ between boxes on one page (WCAG landmark-unique). */
+  landmarkLabel?: string;
   defaultValue?: string;
   placeholder?: string;
   /** Called when a search or suggestion starts a navigation (e.g. to close a menu). */
@@ -211,6 +214,7 @@ export function SearchBox({
     <Form
       action={routes.search}
       role="search"
+      aria-label={landmarkLabel}
       className={cn("relative", className)}
       onSubmit={() => {
         saveRecent(value);

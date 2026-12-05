@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { Logo } from "@/components/layout/logo";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingBlock } from "@/components/ui/loading";
 import { navFor } from "@/lib/admin/nav";
 import { getUserRoles, requireRole } from "@/lib/auth/session";
 import { routes } from "@/lib/routes";
@@ -34,12 +34,12 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
       </header>
       <div className="flex flex-1 flex-col lg:flex-row">
         <aside className="border-b bg-white px-3 py-4 lg:w-56 lg:shrink-0 lg:border-r lg:border-b-0">
-          <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+          <Suspense fallback={<LoadingBlock className="h-64 w-full" />}>
             <Sidebar />
           </Suspense>
         </aside>
         <main id="main" className="min-w-0 flex-1 px-4 py-8 sm:px-6">
-          <Suspense fallback={<Skeleton className="h-40 w-full" />}>
+          <Suspense fallback={<LoadingBlock className="h-40 w-full" />}>
             <StaffOnly>{children}</StaffOnly>
           </Suspense>
         </main>

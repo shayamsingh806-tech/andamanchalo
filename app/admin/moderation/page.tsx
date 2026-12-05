@@ -6,7 +6,7 @@ import { AutoApproveForm, DecisionBar, DismissReport, ResponseForm, VerifyForm }
 import { RichText } from "@/components/content/rich-text";
 import { RatingStars } from "@/components/reviews/rating-stars";
 import { UgcStatusBadge } from "@/components/reviews/status-badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingBlock } from "@/components/ui/loading";
 import { requireRole } from "@/lib/auth/session";
 import { formatDate } from "@/lib/format";
 import type { EditablePhoto } from "@/lib/media/ugc";
@@ -44,7 +44,7 @@ export default function ModerationPage({ searchParams }: PageProps<"/admin/moder
   return (
     <div className="max-w-5xl">
       <h1 className="text-2xl font-bold">Moderation</h1>
-      <Suspense fallback={<Skeleton className="mt-6 h-96 w-full" />}>
+      <Suspense fallback={<LoadingBlock className="mt-6 h-96 w-full" />}>
         <Queue searchParams={searchParams} />
       </Suspense>
     </div>

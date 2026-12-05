@@ -97,7 +97,7 @@ export function PoiCard({ poi, showAdd = true }: { poi: IndexPoi; showAdd?: bool
             <Link
               href={`${routes.itineraryBuilder}?add=${poi.id}`}
               className="inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold text-lagoon-700 hover:bg-lagoon-50"
-              aria-label={`Add ${poi.name} to itinerary`}
+              aria-label={`Add to itinerary: ${poi.name}`}
             >
               <Plus className="size-3.5" aria-hidden /> Add to itinerary
             </Link>

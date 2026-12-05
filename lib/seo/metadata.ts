@@ -9,6 +9,13 @@ import { publicText } from "@/lib/content/todo";
 import { site } from "@/lib/site";
 
 export const TITLE_MAX = 60;
+
+/**
+ * Metadata for a 404. Routes that call notFound() return this from
+ * generateMetadata for unknown slugs, so the tab title matches the 404 page
+ * (app/not-found.tsx) instead of falling back to the site default.
+ */
+export const NOT_FOUND_METADATA: Metadata = { title: "Page not found", robots: { index: false } };
 export const DESCRIPTION_MAX = 155;
 const BRAND_SUFFIX = ` | ${site.name}`;
 

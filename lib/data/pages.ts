@@ -7,7 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Enums, Json } from "@/lib/supabase/database.types";
 import { getStaticSupabase } from "@/lib/supabase/static";
 import { mediaUrl } from "./media";
-import { CONTENT_TAG, entityTag } from "./tags";
+import { CONTENT_INDEX_TAG, CONTENT_TAG, entityTag, PARTNERS_TAG } from "./tags";
 
 /*
  * Full page data for one published entity, by id (ids come from the cached
@@ -617,4 +617,53 @@ export async function getRatingSummary(type: "destination" | "poi" | "company", 
     bestMonth: data.best_month,
     bestMonthReviews: data.best_month_n,
   };
+}
+
+/* ---- trust pages: team, licences and partners ---------------------------- */
+
+/** Active bylines for /about, people first, then team bylines, by name. */
+export async function getTeam(): Promise<AuthorRef[]> {
+  "use cache";
+  cacheTag(CONTENT_TAG, CONTENT_INDEX_TAG);
+  cacheLife("days");
+  const supabase = getStaticSupabase();
+  if (!supabase) return [];
+  const { data, error } = await supabase.from("authors").select(AUTHOR).eq("is_active", true).order("is_team").order("name");
+  if (error) fail("team", error);
+  return (data as unknown as AuthorRow[]).map((r) => toAuthor(r)!);
+}
+
+export type PartnerKind = "licence" | "association" | "partner" | "award";
+
+export interface Partner {
+  id: string;
+  kind: PartnerKind;
+  name: string;
+  registrationNo: string | null;
+  url: string | null;
+  logo: MediaRef | null;
+}
+
+/** Active licences, registrations, associations, partners and awards, in the admin's order. */
+export async function getPartners(): Promise<Partner[]> {
+  "use cache";
+  cacheTag(PARTNERS_TAG);
+  cacheLife("days");
+  const supabase = getStaticSupabase();
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from("partners")
+    .select(`id, kind, name, registration_no, url, logo:media!partners_logo_media_id_fkey(${MEDIA})`)
+    .eq("is_active", true)
+    .order("position")
+    .order("name");
+  if (error) fail("partners", error);
+  return data.map((r) => ({
+    id: r.id,
+    kind: r.kind as PartnerKind,
+    name: r.name,
+    registrationNo: r.registration_no,
+    url: r.url,
+    logo: toMedia(r.logo as MediaRow | null),
+  }));
 }

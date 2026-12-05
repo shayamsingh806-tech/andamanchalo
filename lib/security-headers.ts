@@ -5,7 +5,8 @@
  * nonce-based CSP would force every page to render per request (Next.js docs,
  * "Static vs Dynamic Rendering with CSP"). So script-src allows
  * 'unsafe-inline' (needed for Next's inline RSC payload scripts) but no
- * other origins except the third parties that are actually configured. All
+ * other origins except the third parties that are configured, plus the
+ * analytics origins (consent-gated, see below). All
  * other directives are strict: no plugins, no framing, no foreign forms or
  * base URIs. Revisit with hash-based CSP when it is stable in Next.js.
  *
@@ -45,16 +46,19 @@ export function buildCsp(env: Env): string {
     script.add("https://challenges.cloudflare.com");
     frame.add("https://challenges.cloudflare.com");
   }
-  if (env.NEXT_PUBLIC_GA4_ID) {
-    script.add("https://www.googletagmanager.com");
-    connect.add("https://*.google-analytics.com").add("https://*.analytics.google.com").add("https://www.googletagmanager.com");
-    img.add("https://*.google-analytics.com").add("https://www.googletagmanager.com");
-  }
-  if (env.NEXT_PUBLIC_CLARITY_ID) {
-    script.add("https://www.clarity.ms").add("https://*.clarity.ms");
-    connect.add("https://*.clarity.ms").add("https://c.bing.com");
-    img.add("https://*.clarity.ms").add("https://c.bing.com");
-  }
+  // Analytics: always allowed, because admins can switch GA4 and Clarity on
+  // in /admin/settings without a rebuild. Nothing loads from these origins
+  // until a visitor accepts analytics cookies (components/consent), and
+  // script-src already allows inline scripts, so listing them adds little.
+  // Origins from Google's and Microsoft's CSP guidance.
+  script.add("https://*.googletagmanager.com").add("https://www.clarity.ms").add("https://*.clarity.ms");
+  connect
+    .add("https://*.google-analytics.com")
+    .add("https://*.analytics.google.com")
+    .add("https://*.googletagmanager.com")
+    .add("https://*.clarity.ms")
+    .add("https://c.bing.com");
+  img.add("https://*.google-analytics.com").add("https://*.googletagmanager.com").add("https://*.clarity.ms").add("https://c.bing.com");
   if (env.VERCEL_ENV === "preview") {
     // Vercel's preview toolbar
     script.add("https://vercel.live");

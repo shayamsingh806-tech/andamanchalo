@@ -84,6 +84,7 @@ describe("sitemaps", () => {
     // noindex place (2027) must not move the home page's lastmod.
     expect(urls[0]).toEqual({ path: "/", lastModified: "2026-12-01T00:00:00Z" });
     expect(urls.map((u) => u.path)).toContain("/team/asha");
+    expect(urls.map((u) => u.path)).toEqual(expect.arrayContaining(["/about", "/contact", "/privacy-policy", "/cookie-policy"]));
   });
 
   it("leaves files with no indexable URLs out of the sitemap index", () => {

@@ -25,7 +25,8 @@ export const metadata: Metadata = pageMetadata({
 
 function BuilderFallback() {
   return (
-    <div className="mx-auto max-w-2xl rounded-2xl border bg-sand/60 p-5 sm:p-8" aria-busy="true">
+    <div className="mx-auto max-w-2xl rounded-2xl border bg-sand/60 p-5 sm:p-8" role="status">
+      <span className="sr-only">Loading the trip planner…</span>
       <div className="h-4 w-24 rounded bg-muted" />
       <div className="mt-4 h-1.5 rounded-full bg-white" />
       <div className="mt-6 h-7 w-2/3 rounded bg-muted" />

@@ -9,6 +9,8 @@ export const CONTENT_INDEX_TAG = "content-index";
 export const SETTINGS_TAG = "site-settings";
 /** The redirects table (old URLs to new ones). */
 export const REDIRECTS_TAG = "redirects";
+/** Licences, associations and partners shown on /about and in the footer. */
+export const PARTNERS_TAG = "partners";
 
 /** Approved traveller stories: the /stories list, place-page teasers, the sitemap. */
 export const STORIES_TAG = "stories";
@@ -26,4 +28,4 @@ export const entityTag = (type: EntityType, id: string) => `${type}:${id}`;
 
 /** Tags the revalidate webhook accepts. */
 export const REVALIDATE_TAG_PATTERN =
-  /^(content|content-index|site-settings|redirects|stories|reviews|ratings:company|(destination|poi|guide|itinerary|author|ratings|story|traveller):[0-9a-f-]{36})$/;
+  /^(content|content-index|site-settings|redirects|partners|stories|reviews|ratings:company|(destination|poi|guide|itinerary|author|ratings|story|traveller):[0-9a-f-]{36})$/;

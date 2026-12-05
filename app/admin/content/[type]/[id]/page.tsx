@@ -10,7 +10,7 @@ import { ItineraryItemsEditor } from "@/components/admin/content/itinerary-items
 import { MediaPanel } from "@/components/admin/content/media-panel";
 import { PublishPanel } from "@/components/admin/content/publish-panel";
 import { SeoPanel } from "@/components/admin/content/seo-panel";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingBlock } from "@/components/ui/loading";
 import { editorClient, getAdminIndex, loadEditor, loadOptions } from "@/lib/admin/content";
 import { CONTENT_TYPE_INFO, isContentType, STATUS_LABELS, TAB_LABELS, type EditorTab } from "@/lib/admin/entities";
 import { detailFields, fieldKeys } from "@/lib/admin/fields";
@@ -36,7 +36,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export default function EditPage({ params, searchParams }: PageProps<"/admin/content/[type]/[id]">) {
   return (
     <div className="max-w-6xl">
-      <Suspense fallback={<Skeleton className="h-[32rem] w-full" />}>
+      <Suspense fallback={<LoadingBlock className="h-[32rem] w-full" />}>
         <Editor params={params} searchParams={searchParams} />
       </Suspense>
     </div>

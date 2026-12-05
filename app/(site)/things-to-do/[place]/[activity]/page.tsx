@@ -5,7 +5,7 @@ import { findActivity, findPlace, redirectOrNotFound } from "@/lib/data/lookup";
 import { routeParams } from "@/lib/data/route-params";
 import { getPoiPage, getRatingSummary } from "@/lib/data/pages";
 import { routes } from "@/lib/routes";
-import { pageMetadata, pickDescription } from "@/lib/seo/metadata";
+import { NOT_FOUND_METADATA, pageMetadata, pickDescription } from "@/lib/seo/metadata";
 
 /** A single activity in a place: /things-to-do/[place]/[activity]. */
 
@@ -38,7 +38,7 @@ async function load(params: Promise<Params>) {
 
 export async function generateMetadata({ params }: PageProps<"/things-to-do/[place]/[activity]">): Promise<Metadata> {
   const { entry, page } = await load(params);
-  if (!entry || !page) return {};
+  if (!entry || !page) return NOT_FOUND_METADATA;
   return pageMetadata({
     title: poiHeadline(entry),
     seoTitle: page.seoTitle,

@@ -13,7 +13,7 @@ import { getTravellerProfile, PROFILE_INDEX_MIN_POSTS } from "@/lib/reviews/trav
 import { BADGE_LABELS } from "@/lib/reviews/types";
 import { routes } from "@/lib/routes";
 import { profilePageJsonLd } from "@/lib/seo/jsonld";
-import { pageMetadata } from "@/lib/seo/metadata";
+import { NOT_FOUND_METADATA, pageMetadata } from "@/lib/seo/metadata";
 
 /**
  * Public traveller profile (spec §9): badges, published reviews and stories.
@@ -35,7 +35,7 @@ export async function generateStaticParams(): Promise<Params[]> {
 
 export async function generateMetadata({ params }: PageProps<"/travellers/[username]">): Promise<Metadata> {
   const profile = await getTravellerProfile((await params).username);
-  if (!profile) return {};
+  if (!profile) return NOT_FOUND_METADATA;
   const posts = profile.reviews.length + profile.stories.length;
   return pageMetadata({
     title: `${profile.displayName}: Andaman Reviews and Stories`,

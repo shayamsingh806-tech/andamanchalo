@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { DeleteAccount } from "@/components/account/delete-account";
+import { LoadingBlock } from "@/components/ui/loading";
 import { signOut } from "@/lib/auth/actions";
 import { STAFF_ROLES, getUserRoles, requireUser } from "@/lib/auth/session";
 import { routes } from "@/lib/routes";
@@ -10,14 +11,14 @@ import { getServerSupabase } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "My account" };
 
 /*
- * Account home: saved trips, reviews and stories. Profile editing, data
- * export and account deletion arrive in later phases.
+ * Account home: saved trips, reviews and stories, and the data rights from
+ * spec §10: download everything linked to the account, or delete it.
  */
 export default function AccountPage() {
   return (
     <div className="container-page max-w-3xl py-12">
       <h1 className="text-3xl font-bold">My account</h1>
-      <Suspense fallback={<Skeleton className="mt-6 h-32 w-full" />}>
+      <Suspense fallback={<LoadingBlock className="mt-6 h-32 w-full" />}>
         <AccountSummary />
       </Suspense>
     </div>
@@ -77,6 +78,35 @@ async function AccountSummary() {
           ) : null}
         </p>
       </div>
+      <section aria-labelledby="your-data" className="rounded-xl border p-6">
+        <h2 id="your-data" className="text-lg font-semibold">
+          Your data
+        </h2>
+        <p className="mt-1 text-muted-foreground">
+          Download a copy of everything linked to your account, or delete the account. How we use your data is in our{" "}
+          <Link href={routes.privacy} className="font-semibold text-lagoon-700 hover:underline">
+            privacy policy
+          </Link>
+          .
+        </p>
+        <div className="mt-4 flex flex-wrap items-start gap-3">
+          {/* A plain link: the route sends the file as a download. */}
+          <a
+            href={routes.accountExport}
+            download
+            className="inline-flex h-11 items-center rounded-lg border px-5 font-semibold hover:bg-muted"
+          >
+            Download my data (JSON)
+          </a>
+          {isStaff ? (
+            <p className="text-sm text-muted-foreground">
+              Staff accounts can&apos;t be deleted here: ask another admin to remove your role first.
+            </p>
+          ) : (
+            <DeleteAccount />
+          )}
+        </div>
+      </section>
       <div className="flex flex-wrap gap-3">
         {isStaff && (
           <Link href={routes.admin} className="inline-flex h-11 items-center rounded-lg border px-5 font-semibold hover:bg-muted">

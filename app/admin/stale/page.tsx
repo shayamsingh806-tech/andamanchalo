@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingBlock } from "@/components/ui/loading";
 import { editorClient, getAdminIndex } from "@/lib/admin/content";
 import { CONTENT_TYPE_INFO, STATUS_LABELS } from "@/lib/admin/entities";
 import { ownerType } from "@/lib/admin/owners";
@@ -30,7 +30,7 @@ export default function StalePage({ searchParams }: PageProps<"/admin/stale">) {
           Facts to check against official sources. Open the page, confirm or correct the fact, then use &ldquo;Save and mark verified today&rdquo;.
         </p>
       </div>
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <Suspense fallback={<LoadingBlock className="h-96 w-full" />}>
         <Report searchParams={searchParams} />
       </Suspense>
     </div>

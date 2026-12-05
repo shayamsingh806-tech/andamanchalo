@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingBlock } from "@/components/ui/loading";
 import { editorClient } from "@/lib/admin/content";
 import { fillDays, insightsSchema, percent, type SearchInsights } from "@/lib/admin/insights";
 import { requireRole } from "@/lib/auth/session";
@@ -30,7 +30,7 @@ export default function InsightsPage({ searchParams }: PageProps<"/admin/insight
   return (
     <div className="max-w-6xl space-y-6">
       <h1 className="text-2xl font-bold">Search insights</h1>
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <Suspense fallback={<LoadingBlock className="h-96 w-full" />}>
         <Insights searchParams={searchParams} />
       </Suspense>
     </div>

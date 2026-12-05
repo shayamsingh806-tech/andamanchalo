@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { FindAccountForm, RoleSwitches } from "@/components/admin/ops/team-forms";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingBlock } from "@/components/ui/loading";
 import { editorClient } from "@/lib/admin/content";
 import { ROLE_INFO, STAFF_ROLES } from "@/lib/admin/team";
 import { requireRole } from "@/lib/auth/session";
@@ -19,7 +19,7 @@ export default function TeamPage() {
   return (
     <div className="max-w-4xl space-y-6">
       <h1 className="text-2xl font-bold">Team</h1>
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <Suspense fallback={<LoadingBlock className="h-96 w-full" />}>
         <Team />
       </Suspense>
     </div>

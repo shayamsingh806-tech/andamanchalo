@@ -2839,6 +2839,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      run_privacy_maintenance: {
+        Args: never
+        Returns: Json
+      }
       search_candidates: {
         Args: {
           p_query: string

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { RatingStars } from "@/components/reviews/rating-stars";
 import { UgcStatusBadge } from "@/components/reviews/status-badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingBlock } from "@/components/ui/loading";
 import { requireUser } from "@/lib/auth/session";
 import { formatDate } from "@/lib/format";
 import { getMyReviews } from "@/lib/reviews/mine";
@@ -20,7 +20,7 @@ export default function MyReviewsPage() {
         </Link>
       </p>
       <h1 className="mt-1 text-3xl font-bold">My reviews</h1>
-      <Suspense fallback={<Skeleton className="mt-6 h-40 w-full" />}>
+      <Suspense fallback={<LoadingBlock className="mt-6 h-40 w-full" />}>
         <Reviews />
       </Suspense>
     </div>

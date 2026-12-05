@@ -39,6 +39,18 @@ const SETTINGS = {
     public: true,
     schema: z.object(Object.fromEntries(AI_CRAWLERS.map((c) => [c, z.boolean()])) as Record<(typeof AI_CRAWLERS)[number], z.ZodBoolean>).strict(),
   },
+  /** Read by public.run_privacy_maintenance() (the daily maintenance job). */
+  privacy: {
+    public: false,
+    schema: z
+      .object({
+        lead_retention_months: z.preprocess(
+          (v) => (v === "" || v === null || v === undefined ? null : v),
+          z.coerce.number().int("Whole months only.").min(1, "At least 1 month.").max(120, "At most 120 months (10 years).").nullable(),
+        ),
+      })
+      .strict(),
+  },
   search_limits: { public: false, schema: limits },
   itinerary_limits: { public: false, schema: limits },
 } as const;

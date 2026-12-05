@@ -12,7 +12,7 @@ import { staticParams } from "@/lib/data/lookup";
 import { formatDate } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import { articleJsonLd } from "@/lib/seo/jsonld";
-import { pageMetadata, pickDescription } from "@/lib/seo/metadata";
+import { NOT_FOUND_METADATA, pageMetadata, pickDescription } from "@/lib/seo/metadata";
 import { getStoryBySlug, getStorySlugs, getStoryTrip } from "@/lib/stories/data";
 
 /**
@@ -37,7 +37,7 @@ export async function generateStaticParams(): Promise<Params[]> {
 
 export async function generateMetadata({ params }: PageProps<"/stories/[slug]">): Promise<Metadata> {
   const story = await getStoryBySlug((await params).slug);
-  if (!story) return {};
+  if (!story) return NOT_FOUND_METADATA;
   return pageMetadata({
     title: story.title,
     seoTitle: story.seoTitle,

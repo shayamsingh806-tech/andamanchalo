@@ -101,6 +101,19 @@ Migration `20261205122217_admin_panel.sql`. Content, redirects, media, leads and
 
   This runs only for URLs that no page answers. `resolve_redirect()` stays for scripts and tests. Hit counting is not wired up yet.
 
+### Changes made in Phase 7 (trust, legal, privacy)
+
+Migration `20261205130439_privacy_maintenance.sql`.
+
+- **`run_privacy_maintenance()`** (service role only; called daily by `/api/jobs/maintenance`). It applies the retention periods in the privacy policy and returns how many rows each step changed:
+  - clears `ip_hash` and `ua_hash` older than 90 days on reviews, stories, content reports, leads and the AI request log;
+  - deletes `rate_limits` rows older than a day and `search_logs` older than 13 months;
+  - anonymises leads older than `site_settings.privacy.lead_retention_months` (unset or null = keep them). The name becomes "Anonymised", the email `anonymised-<id prefix>@example.invalid`; phone, message, account link and IP hash are cleared; `anonymised_at` is set. Already-anonymised leads are skipped, so running it twice changes nothing.
+- **Purging a hash isn't an edit.** The `updated_at` triggers on reviews, stories and leads now compare rows without their hash columns, so the job doesn't change "last updated" dates (sitemaps, page metadata). The story embedding trigger is split into insert/delete and update triggers, and the update one ignores hash-only changes, so the job doesn't queue embedding work.
+- **A `privacy` setting** (`{lead_retention_months}`, not public), edited in **Admin → Settings → Privacy**.
+- **Account deletion and export use existing pieces.** Deleting an account deletes the `auth.users` row, which cascades as designed in §3 (leads and reports keep the row with `user_id` set to null). Photo files are removed from storage by the server first. The export is the existing `export_my_data()`.
+- **Partners** (`partners`, from Phase 1) now have an admin screen; no schema change.
+
 ---
 
 ## 1. Conventions

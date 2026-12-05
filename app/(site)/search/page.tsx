@@ -26,7 +26,8 @@ function BoxFallback() {
 
 function ResultsFallback() {
   return (
-    <div className="space-y-4" aria-busy="true" aria-label="Loading results">
+    <div className="space-y-4" role="status">
+      <span className="sr-only">Loading results…</span>
       <div className="h-10 rounded-xl bg-muted/60" />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 6 }, (_, i) => (

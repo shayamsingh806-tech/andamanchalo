@@ -82,6 +82,34 @@ export function AnalyticsForm({ ga4Id, clarityId }: { ga4Id: string; clarityId: 
   );
 }
 
+export function PrivacyForm({ leadRetentionMonths }: { leadRetentionMonths: number | null }) {
+  const uid = useId();
+  return (
+    <SettingForm settingKey="privacy" initial={{ lead_retention_months: leadRetentionMonths === null ? "" : String(leadRetentionMonths) }}>
+      {(v, set, errors) => (
+        <FieldShell
+          id={`${uid}-months`}
+          label="Anonymise enquiries after (months)"
+          hint="Removes names, contact details and messages from enquiries this many months after they arrive. Leave empty to keep them until you delete them. The privacy policy must give the same number."
+          error={errors.lead_retention_months}
+        >
+          <input
+            id={`${uid}-months`}
+            type="number"
+            min={1}
+            max={120}
+            className={`${inputClass} sm:max-w-32`}
+            value={v.lead_retention_months}
+            aria-describedby={describedBy(`${uid}-months`, "hint", errors.lead_retention_months)}
+            aria-invalid={Boolean(errors.lead_retention_months)}
+            onChange={(e) => set({ lead_retention_months: e.target.value })}
+          />
+        </FieldShell>
+      )}
+    </SettingForm>
+  );
+}
+
 export function CrawlersForm({ crawlers }: { crawlers: Record<string, boolean> }) {
   return (
     <SettingForm settingKey="ai_crawlers" initial={crawlers}>

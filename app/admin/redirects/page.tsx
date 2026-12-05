@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { RedirectForm, RedirectRowActions } from "@/components/admin/ops/redirect-form";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingBlock } from "@/components/ui/loading";
 import { editorClient } from "@/lib/admin/content";
 import { requireRole } from "@/lib/auth/session";
 import { formatDate } from "@/lib/format";
@@ -23,7 +23,7 @@ export default function RedirectsPage({ searchParams }: PageProps<"/admin/redire
           Changing a page&apos;s address adds a redirect automatically. Add one here for any other old link, such as pages from a previous site.
         </p>
       </div>
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <Suspense fallback={<LoadingBlock className="h-96 w-full" />}>
         <RedirectList searchParams={searchParams} />
       </Suspense>
     </div>

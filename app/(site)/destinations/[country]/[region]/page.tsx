@@ -27,7 +27,7 @@ import { getDestinationPage } from "@/lib/data/pages";
 import { formatDate } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import { touristDestinationJsonLd } from "@/lib/seo/jsonld";
-import { contentYear, pageMetadata, pickDescription } from "@/lib/seo/metadata";
+import { contentYear, NOT_FOUND_METADATA, pageMetadata, pickDescription } from "@/lib/seo/metadata";
 
 /*
  * Region page (e.g. the Andaman and Nicobar Islands): the hub that links to
@@ -62,7 +62,7 @@ async function load(params: Promise<Params>) {
 
 export async function generateMetadata({ params }: PageProps<"/destinations/[country]/[region]">): Promise<Metadata> {
   const { entry, page } = await load(params);
-  if (!entry || !page) return {};
+  if (!entry || !page) return NOT_FOUND_METADATA;
   return pageMetadata({
     title: `${entry.name} Travel Guide ${contentYear(page.updatedAt)}`,
     seoTitle: page.seoTitle,

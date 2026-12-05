@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { StoryForm, type PlaceOption } from "@/components/stories/story-form";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingBlock } from "@/components/ui/loading";
 import { requireUser } from "@/lib/auth/session";
 import { getContentIndex } from "@/lib/data/content-index";
 import { routes } from "@/lib/routes";
@@ -22,7 +22,7 @@ type Search = Record<string, string | string[] | undefined>;
 export default function WriteStoryPage({ searchParams }: PageProps<"/stories/write">) {
   return (
     <div className="container-page max-w-3xl py-10">
-      <Suspense fallback={<Skeleton className="h-[40rem] w-full" />}>
+      <Suspense fallback={<LoadingBlock className="h-[40rem] w-full" />}>
         <WriteStory searchParams={searchParams} />
       </Suspense>
     </div>

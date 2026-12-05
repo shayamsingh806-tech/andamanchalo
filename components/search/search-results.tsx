@@ -132,6 +132,7 @@ export async function SearchHeader({ searchParams }: { searchParams: Promise<Sea
     <SearchBox
       key={q}
       id="search-page-box"
+      landmarkLabel="Search again"
       defaultValue={q}
       placeholder="Try “quiet beaches near Havelock for a family in December”"
       className="mt-4 max-w-3xl [&_input]:h-12 [&_input]:text-base"

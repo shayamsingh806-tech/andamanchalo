@@ -22,7 +22,7 @@ import { getItineraryPage } from "@/lib/data/pages";
 import { formatDate, formatPriceRange } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import { touristTripJsonLd } from "@/lib/seo/jsonld";
-import { pageMetadata, pickDescription } from "@/lib/seo/metadata";
+import { NOT_FOUND_METADATA, pageMetadata, pickDescription } from "@/lib/seo/metadata";
 
 /**
  * A ready-made itinerary: day-by-day timeline with ferry legs, a one-click
@@ -57,7 +57,7 @@ async function load(params: Promise<Params>) {
 
 export async function generateMetadata({ params }: PageProps<"/itineraries/[slug]">): Promise<Metadata> {
   const { entry, page } = await load(params);
-  if (!entry || !page) return {};
+  if (!entry || !page) return NOT_FOUND_METADATA;
   return pageMetadata({
     title: page.title,
     seoTitle: page.seoTitle,

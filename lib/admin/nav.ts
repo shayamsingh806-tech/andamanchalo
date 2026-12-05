@@ -49,6 +49,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { href: routes.adminLeads, label: "Leads", roles: ADMIN },
       { href: routes.adminSettings, label: "Settings", roles: ADMIN },
       { href: routes.adminTeam, label: "Team", roles: ADMIN },
+      { href: routes.adminPartners, label: "Licences & partners", roles: ADMIN },
     ],
   },
 ];

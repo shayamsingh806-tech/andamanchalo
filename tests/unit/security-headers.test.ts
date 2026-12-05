@@ -11,7 +11,8 @@ const directive = (csp: string, name: string) =>
 describe("Content-Security-Policy", () => {
   it("is strict by default in production", () => {
     const csp = buildCsp({ NODE_ENV: "production" });
-    expect(directive(csp, "script-src")).toEqual(["'self'", "'unsafe-inline'"]);
+    // Own scripts plus the consent-gated analytics origins; no eval, nothing else.
+    expect(directive(csp, "script-src")).toEqual(["'self'", "'unsafe-inline'", "https://*.googletagmanager.com", "https://www.clarity.ms", "https://*.clarity.ms"]);
     expect(directive(csp, "object-src")).toEqual(["'none'"]);
     expect(directive(csp, "frame-ancestors")).toEqual(["'none'"]);
     expect(directive(csp, "frame-src")).toEqual(["'none'"]);
@@ -29,36 +30,34 @@ describe("Content-Security-Policy", () => {
 
   it("adds Supabase (https + wss) and map tiles", () => {
     const csp = buildCsp({ NODE_ENV: "production", NEXT_PUBLIC_SUPABASE_URL: "https://abc.supabase.co" });
-    expect(directive(csp, "connect-src")).toEqual(["'self'", "https://abc.supabase.co", "wss://abc.supabase.co"]);
+    expect(directive(csp, "connect-src")).toEqual(expect.arrayContaining(["'self'", "https://abc.supabase.co", "wss://abc.supabase.co"]));
     expect(directive(csp, "img-src")).toContain("https://abc.supabase.co");
     expect(directive(csp, "img-src")).toContain("https://tile.openstreetmap.org");
   });
 
   it("adds third parties only when configured", () => {
     const off = buildCsp({ NODE_ENV: "production" });
-    expect(off).not.toMatch(/cloudflare|googletagmanager|clarity|vercel\.live/);
+    expect(off).not.toMatch(/cloudflare|vercel\.live/);
 
     const on = buildCsp({
       NODE_ENV: "production",
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: "x",
-      NEXT_PUBLIC_GA4_ID: "G-X",
-      NEXT_PUBLIC_CLARITY_ID: "c",
       VERCEL_ENV: "preview",
     });
-    expect(directive(on, "script-src")).toEqual(
-      expect.arrayContaining([
-        "https://challenges.cloudflare.com",
-        "https://www.googletagmanager.com",
-        "https://www.clarity.ms",
-        "https://vercel.live",
-      ]),
-    );
+    expect(directive(on, "script-src")).toEqual(expect.arrayContaining(["https://challenges.cloudflare.com", "https://vercel.live"]));
     expect(directive(on, "frame-src")).toEqual(["https://challenges.cloudflare.com", "https://vercel.live"]);
+  });
+
+  it("always allows the analytics origins (IDs can be set in admin settings without a rebuild)", () => {
+    const csp = buildCsp({ NODE_ENV: "production" });
+    expect(directive(csp, "script-src")).toEqual(expect.arrayContaining(["https://*.googletagmanager.com", "https://www.clarity.ms"]));
+    expect(directive(csp, "connect-src")).toEqual(expect.arrayContaining(["https://*.google-analytics.com", "https://*.clarity.ms"]));
   });
 
   it("ignores malformed URLs", () => {
     const csp = buildCsp({ NODE_ENV: "production", NEXT_PUBLIC_SUPABASE_URL: "not a url", NEXT_PUBLIC_MAP_TILE_URL: "::" });
-    expect(directive(csp, "connect-src")).toEqual(["'self'"]);
+    expect(directive(csp, "connect-src")).not.toContain("not a url");
+    expect(directive(csp, "img-src")).not.toContain("::");
   });
 });
 

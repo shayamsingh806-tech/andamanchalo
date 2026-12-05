@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingBlock } from "@/components/ui/loading";
 import { editorClient } from "@/lib/admin/content";
 import { LEAD_SOURCE_LABELS, LEAD_STATUS_LABELS, LEAD_STATUSES, leadFilters, leadQuery, snapshotTitle, travelWhen } from "@/lib/admin/leads";
 import { requireRole } from "@/lib/auth/session";
@@ -25,7 +25,7 @@ export default function LeadsPage({ searchParams }: PageProps<"/admin/leads">) {
   return (
     <div className="max-w-6xl space-y-6">
       <h1 className="text-2xl font-bold">Leads</h1>
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <Suspense fallback={<LoadingBlock className="h-96 w-full" />}>
         <Inbox searchParams={searchParams} />
       </Suspense>
     </div>

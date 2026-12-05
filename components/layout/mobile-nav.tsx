@@ -40,7 +40,7 @@ export function MobileNav() {
           <SheetDescription className="sr-only">Site navigation</SheetDescription>
         </SheetHeader>
         <div className="border-b p-4">
-          <SearchBox id="mobile-search" onNavigate={close} />
+          <SearchBox id="mobile-search" landmarkLabel="Search from the menu" onNavigate={close} />
         </div>
         <nav
           aria-label="Main"

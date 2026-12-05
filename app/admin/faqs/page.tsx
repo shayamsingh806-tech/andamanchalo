@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { VerifiedBadge } from "@/components/admin/content/verified-badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingBlock } from "@/components/ui/loading";
 import { editorClient, getAdminIndex } from "@/lib/admin/content";
 import { CONTENT_TYPE_INFO } from "@/lib/admin/entities";
 import { ownerType } from "@/lib/admin/owners";
@@ -25,7 +25,7 @@ export default function FaqsPage({ searchParams }: PageProps<"/admin/faqs">) {
         <h1 className="text-2xl font-bold">FAQs</h1>
         <p className="text-sm text-muted-foreground">All questions across the site. Open a page to edit, reorder or verify its FAQs.</p>
       </div>
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <Suspense fallback={<LoadingBlock className="h-96 w-full" />}>
         <FaqList searchParams={searchParams} />
       </Suspense>
     </div>

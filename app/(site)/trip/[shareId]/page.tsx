@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { CustomiseTripButton } from "@/components/itinerary/customise-trip-button";
 import { TripSummary } from "@/components/itinerary/trip-summary";
 import { TripView } from "@/components/itinerary/trip-view";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingBlock } from "@/components/ui/loading";
 import { getPlannerCatalog } from "@/lib/itinerary/catalog.server";
 import { scheduleTrip } from "@/lib/itinerary/engine";
 import { tripInputsSchema, tripPlanSchema } from "@/lib/itinerary/schema";
@@ -28,7 +28,7 @@ const SHARE_ID = /^[A-Za-z0-9_-]{16}$/;
 export default function SharedTripPage({ params }: { params: Promise<{ shareId: string }> }) {
   return (
     <div className="container-page py-8">
-      <Suspense fallback={<Skeleton className="h-96 w-full rounded-2xl" />}>
+      <Suspense fallback={<LoadingBlock className="h-96 w-full rounded-2xl" />}>
         <SharedTrip params={params} />
       </Suspense>
     </div>

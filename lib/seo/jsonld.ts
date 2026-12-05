@@ -69,7 +69,24 @@ const publisher = z.object({
 
 /* ---- schemas ------------------------------------------------------------ */
 
+/** AboutPage and ContactPage: a page about the organisation, inside the website. */
+const webPage = <T extends string>(type: T) =>
+  z.object({
+    "@context": context,
+    "@type": z.literal(type),
+    "@id": absoluteUrl,
+    url: absoluteUrl,
+    name: text,
+    description: text.optional(),
+    inLanguage: z.literal("en-IN"),
+    isPartOf: z.object({ "@id": absoluteUrl }),
+    about: z.object({ "@id": absoluteUrl }),
+    dateModified: isoDate.optional(),
+  });
+
 export const schemas = {
+  AboutPage: webPage("AboutPage"),
+  ContactPage: webPage("ContactPage"),
   Organization: z.object({
     "@context": context,
     "@type": z.literal("Organization"),
@@ -265,6 +282,26 @@ export function organizationJsonLd() {
     url: absolute("/"),
     logo: { "@type": "ImageObject", url: LOGO_URL },
     description: site.description,
+  });
+}
+
+/** /about and /contact: pages about the organisation itself. */
+export function webPageJsonLd(
+  type: "AboutPage" | "ContactPage",
+  input: { name: string; description: string; path: string; modifiedAt?: string },
+) {
+  const url = absolute(input.path);
+  return validateJsonLd(type, {
+    "@context": "https://schema.org",
+    "@type": type,
+    "@id": `${url}#webpage`,
+    url,
+    name: input.name,
+    description: input.description,
+    inLanguage: "en-IN",
+    isPartOf: { "@id": `${siteUrl}/#website` },
+    about: { "@id": ORG_ID },
+    dateModified: input.modifiedAt,
   });
 }
 

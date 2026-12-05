@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { LeadNoteForm, LeadStatusForm } from "@/components/admin/ops/lead-forms";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingBlock } from "@/components/ui/loading";
 import { editorClient } from "@/lib/admin/content";
 import { LEAD_SOURCE_LABELS, LEAD_STATUS_LABELS, travelWhen } from "@/lib/admin/leads";
 import { requireRole } from "@/lib/auth/session";
@@ -31,7 +31,7 @@ const ACTIVITY_LABELS: Record<string, string> = {
 export default function LeadPage({ params }: PageProps<"/admin/leads/[id]">) {
   return (
     <div className="max-w-5xl">
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <Suspense fallback={<LoadingBlock className="h-96 w-full" />}>
         <Lead params={params} />
       </Suspense>
     </div>

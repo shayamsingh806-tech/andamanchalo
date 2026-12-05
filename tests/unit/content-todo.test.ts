@@ -10,7 +10,7 @@ const contentTodo = readFileSync(path.resolve(import.meta.dirname, "../../CONTEN
 describe("CONTENT_TODO.md", () => {
   it("lists every business placeholder in lib/site.ts", () => {
     const missing = Object.entries(business)
-      .filter(([, value]) => isTodo(value))
+      .filter(([, value]) => typeof value === "string" && isTodo(value))
       .map(([key]) => `business.${key}`)
       .filter((ref) => !contentTodo.includes(`\`${ref}\``));
     expect(missing).toEqual([]);

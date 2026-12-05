@@ -35,6 +35,8 @@ export const routes = {
   myTrips: "/account/trips",
   myReviews: "/account/reviews",
   myStories: "/account/stories",
+  /** JSON download of everything linked to the account. */
+  accountExport: "/account/export",
   admin: "/admin",
   moderation: "/admin/moderation",
   /** Content lists and editors: /admin/content/place, /admin/content/place/<id>?tab=seo */
@@ -49,6 +51,7 @@ export const routes = {
   adminLeadsExport: "/admin/leads/export",
   adminSettings: "/admin/settings",
   adminTeam: "/admin/team",
+  adminPartners: "/admin/partners",
   about: "/about",
   contact: "/contact",
   howWeReview: "/how-we-review",

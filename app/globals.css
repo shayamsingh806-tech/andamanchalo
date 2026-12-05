@@ -42,6 +42,7 @@
   --color-lagoon-50: var(--lagoon-50);
   --color-coral: var(--coral);
   --color-coral-50: var(--coral-50);
+  --color-coral-700: var(--coral-700);
   --color-sand: var(--sand);
   --color-ink: var(--ink);
   --color-success: var(--success);
@@ -64,10 +65,13 @@
   --lagoon-50: #e7f4f5;
   --coral: #f26b4f;
   --coral-50: #fdeee9;
+  /* Coral for text: 5.4:1 on white (plain coral is 3:1, fine for icons only). */
+  --coral-700: #b8432b;
   --sand: #f7f3ec;
   --ink: #0f172a;
   --success: #15803d;
-  --warning: #b45309;
+  /* amber-800: 4.5:1 or better on white, sand and its own 10% tint (axe, Phase 7). */
+  --warning: #92400e;
   --whatsapp: #25d366;
 
   /* shadcn semantic tokens mapped onto the palette */
@@ -169,5 +173,19 @@
   }
   .prose-content hr {
     @apply my-8 border-border;
+  }
+  /* Tables in policy pages: full width, ruled rows, wrap on small screens. */
+  .prose-content table {
+    @apply w-full border-collapse text-left text-sm;
+  }
+  .prose-content th {
+    @apply border-b-2 px-3 py-2 align-bottom font-semibold;
+  }
+  .prose-content td {
+    @apply border-b px-3 py-2 align-top;
+  }
+  .prose-content th:first-child,
+  .prose-content td:first-child {
+    @apply pl-0;
   }
 }

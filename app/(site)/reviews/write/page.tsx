@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ReviewForm } from "@/components/reviews/review-form";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingBlock } from "@/components/ui/loading";
 import { requireUser } from "@/lib/auth/session";
 import { reviewTargetInfo } from "@/lib/reviews/data";
 import { getMyReviewFor } from "@/lib/reviews/mine";
@@ -36,7 +36,7 @@ function targetFrom(sp: Search): ReviewTarget | null {
 export default function WriteReviewPage({ searchParams }: PageProps<"/reviews/write">) {
   return (
     <div className="container-page max-w-3xl py-10">
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <Suspense fallback={<LoadingBlock className="h-96 w-full" />}>
         <WriteReview searchParams={searchParams} />
       </Suspense>
     </div>

@@ -11,6 +11,7 @@
  */
 import type { ContentIndex, IndexDestination } from "@/lib/data/index-types";
 import { routes } from "@/lib/routes";
+import { TRUST_PAGES } from "@/lib/trust/pages";
 
 /** One file per content type; a file with no URLs is left out of the index. */
 export const SITEMAP_FILES = ["pages", "destinations", "things-to-do", "attractions", "guides", "itineraries", "stories"] as const;
@@ -80,6 +81,8 @@ export function sitemapUrls(index: ContentIndex, file: SitemapFile, ugc: UgcSite
         { path: routes.guides, lastModified: latest(guides.map((g) => g.lastModified)) },
         { path: routes.itineraries, lastModified: latest(itineraries.map((i) => i.lastModified)) },
         { path: routes.reviews },
+        // Trust and legal pages: their wording's date is kept in lib/trust/pages.ts.
+        ...Object.values(TRUST_PAGES).map((p) => ({ path: p.path, lastModified: p.updated })),
         ...index.authors.map((a) => ({ path: a.url, lastModified: a.lastModified })),
       ];
     }

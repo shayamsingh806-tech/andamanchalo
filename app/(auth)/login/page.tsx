@@ -55,7 +55,8 @@ async function LoginFormLoader({ searchParams }: { searchParams: PageProps<"/log
 
 function FormSkeleton() {
   return (
-    <div className="space-y-3" aria-hidden="true">
+    <div className="space-y-3" role="status">
+      <span className="sr-only">Loading the sign-in form…</span>
       <Skeleton className="h-4 w-24" />
       <Skeleton className="h-11 w-full" />
       <Skeleton className="h-11 w-full" />

@@ -17,19 +17,49 @@ Section 2 is generated from the seed by `npm run content:todo`.
 `tests/unit/content-todo.test.ts` fails if it is out of date, or if a
 `business.*` placeholder in `lib/site.ts` is missing from section 1.
 
-## 1. Business details (needed before launch)
+## 1. Before launch: business, trust and legal
+
+A production build refuses to run while the items marked **(blocks launch)**
+are open: `scripts/predeploy.mts` runs before `next build` and lists them.
+Run `npx tsx scripts/predeploy.mts` to see what is left.
+
+### Business details
 
 Location: `lib/site.ts` → `business`. Shown in the footer, contact page, legal
 pages and structured data.
 
-- [ ] `business.legalName`: registered business name
-- [ ] `business.address`: registered office address
-- [ ] `business.phone`: customer support phone number
-- [ ] `business.email`: customer support email
-- [ ] `business.supportHours`: support hours (IST)
-- [ ] `business.gstin`: GSTIN
-- [ ] `business.tourismRegistration`: Andaman & Nicobar tourism department registration number (confirm whether one applies)
+- [ ] `business.legalName`: registered business name (blocks launch)
+- [ ] `business.address`: registered office address (blocks launch)
+- [ ] `business.phone`: customer support phone number (blocks launch)
+- [ ] `business.email`: customer support email (blocks launch)
+- [ ] `business.supportHours`: support hours (IST) (blocks launch)
+- [ ] `business.gstin`: GSTIN, or `null` if the business isn't registered for GST (blocks launch)
+- [ ] `business.tourismRegistration`: Andaman & Nicobar tourism department registration number, or `null` if none applies (blocks launch)
+- [ ] `business.grievanceOfficer` and `business.grievanceEmail`: the person who handles privacy requests under the DPDP Act, and their email (blocks launch)
+- [ ] `business.officeCoordinates`: latitude and longitude of the office, for the map on /contact (optional; no map until set)
 - [ ] WhatsApp business number: set it in **Admin → Settings → WhatsApp** (or the `NEXT_PUBLIC_WHATSAPP_NUMBER` environment variable, used while the setting is empty). The WhatsApp button stays hidden until one is set.
+
+### About page
+
+Location: `lib/site.ts` → `aboutUs`. The founders' own words: nothing here is drafted for you.
+
+- [ ] `aboutUs.founded`, `aboutUs.story`, `aboutUs.experience`, `aboutUs.base` (block launch)
+- [ ] `aboutUs.teamPhoto`: a real team photo (optional)
+- [ ] Team members: add or update author profiles (photo, credentials, bio) in **Admin → Authors**; active authors are listed on /about
+- [ ] Licences, association memberships, partners and awards: **Admin → Licences & partners** (only ones you really hold)
+
+### Legal pages (lawyer review)
+
+The privacy policy, terms, cancellation & refund policy and cookie policy are
+drafts written from what the code does. A lawyer must review each one, then
+set its `review` to `null` and its `updated` date in `lib/trust/pages.ts`.
+Each page also has TODO-VERIFY notes in its text for business decisions.
+
+- [ ] Privacy policy, `app/(site)/privacy-policy/page.tsx`: Supabase region, hosting provider, search provider, transfer safeguards, lead retention months (enquiries are anonymised that many months after they arrive; ask your accountant how long booking records must be kept, then set the same number in **Admin → Settings → Privacy**), backup retention, response time (blocks launch)
+- [ ] Terms, `app/(site)/terms/page.tsx`: agent or principal, payments, liability clause, jurisdiction city (blocks launch)
+- [ ] Cancellation & refund policy, `app/(site)/cancellation-refund-policy/page.tsx`: charges, non-refundable items, changes, operator/weather cancellations, refund timeline, no-shows (blocks launch)
+- [ ] Cookie policy, `app/(site)/cookie-policy/page.tsx`: review only (blocks launch)
+- [ ] How we review and editorial policy: check they describe how your team works, and fill in the notes in `app/(site)/editorial-policy/page.tsx` (recheck frequency, AI drafting, paid placements) (doesn't block launch)
 
 <!-- BEGIN GENERATED: npm run content:todo (edit the seed, not this section) -->
 

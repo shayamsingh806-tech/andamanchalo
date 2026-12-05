@@ -27,8 +27,27 @@ export const business = {
   phone: `${TODO} customer support phone number`,
   email: `${TODO} customer support email`,
   supportHours: `${TODO} support hours (IST)`,
-  gstin: `${TODO} GSTIN`,
-  tourismRegistration: `${TODO} A&N tourism department registration number`,
+  /** Set to null if the business has no GSTIN (not registered for GST). */
+  gstin: `${TODO} GSTIN` as string | null,
+  /** Set to null if no A&N tourism registration applies to the business. */
+  tourismRegistration: `${TODO} A&N tourism department registration number` as string | null,
+  /** Office location for the contact page map; null until confirmed. */
+  officeCoordinates: null as { lat: number; lng: number } | null,
+  /** Data protection contact (DPDP Act grievance officer): name and email. */
+  grievanceOfficer: `${TODO} grievance officer name`,
+  grievanceEmail: `${TODO} grievance officer email`,
+} as const;
+
+/**
+ * The About page story. Written by the founders: these are facts about real
+ * people and the business, so nothing here is drafted for them.
+ */
+export const aboutUs = {
+  founded: `${TODO} year Andaman Chalo started`,
+  story: `${TODO} the founding story in two or three short paragraphs: who started Andaman Chalo, why, and what they did before`,
+  experience: `${TODO} years of experience planning Andaman trips, and roughly how many trips planned`,
+  base: `${TODO} where the team is based (city), and whether you have a local office in the islands`,
+  teamPhoto: `${TODO} a real team photo (upload it in Admin, then link it here)`,
 } as const;
 
 export interface NavLink {

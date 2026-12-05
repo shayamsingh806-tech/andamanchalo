@@ -13,7 +13,7 @@ import { getContentIndex } from "@/lib/data/content-index";
 import { destinationCrumbs, findPlace, poisOf, redirectOrNotFound } from "@/lib/data/lookup";
 import { routeParams } from "@/lib/data/route-params";
 import { routes } from "@/lib/routes";
-import { pageMetadata, pickDescription } from "@/lib/seo/metadata";
+import { NOT_FOUND_METADATA, pageMetadata, pickDescription } from "@/lib/seo/metadata";
 
 /**
  * Things to do in a place: every published attraction and activity there.
@@ -50,7 +50,7 @@ const titleFor = (label: string) => `Things to Do in ${label}: Attractions & Act
 
 export async function generateMetadata({ params }: PageProps<"/things-to-do/[place]">): Promise<Metadata> {
   const { entry, pois } = await load(params);
-  if (!entry) return {};
+  if (!entry) return NOT_FOUND_METADATA;
   const lastModified = pois.map((p) => p.lastModified).sort().at(-1);
   return pageMetadata({
     title: titleFor(entry.name),

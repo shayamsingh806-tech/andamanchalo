@@ -17,7 +17,7 @@ import { routeParams } from "@/lib/data/route-params";
 import { getAuthorPage } from "@/lib/data/pages";
 import { routes } from "@/lib/routes";
 import { profilePageJsonLd } from "@/lib/seo/jsonld";
-import { pageMetadata, pickDescription } from "@/lib/seo/metadata";
+import { NOT_FOUND_METADATA, pageMetadata, pickDescription } from "@/lib/seo/metadata";
 
 /**
  * Author / team profile (E-E-A-T): who writes and checks the content, their
@@ -53,7 +53,7 @@ async function load(params: Promise<Params>) {
 
 export async function generateMetadata({ params }: PageProps<"/team/[author]">): Promise<Metadata> {
   const { entry, page } = await load(params);
-  if (!entry || !page) return {};
+  if (!entry || !page) return NOT_FOUND_METADATA;
   return pageMetadata({
     title: page.isTeam ? `${page.name}: Who We Are` : `${page.name}, ${publicText(page.jobTitle) ?? "Author"}`,
     description: pickDescription(richTextToPlain(page.bio)),

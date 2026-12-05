@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CreateForm } from "@/components/admin/content/create-form";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingBlock } from "@/components/ui/loading";
 import { editorClient, listContent, loadOptions } from "@/lib/admin/content";
 import { CONTENT_TYPE_INFO, isContentType, STATUS_LABELS, type ContentType } from "@/lib/admin/entities";
 import { requireRole } from "@/lib/auth/session";
@@ -30,7 +30,7 @@ const STATUS_STYLE: Record<string, string> = {
 export default function ContentListPage({ params, searchParams }: PageProps<"/admin/content/[type]">) {
   return (
     <div className="max-w-6xl">
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <Suspense fallback={<LoadingBlock className="h-96 w-full" />}>
         <ContentList params={params} searchParams={searchParams} />
       </Suspense>
     </div>

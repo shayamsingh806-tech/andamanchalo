@@ -36,7 +36,7 @@ import { getDestinationPage, getRatingSummary, getTransfersFor } from "@/lib/dat
 import { formatDate } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import { touristDestinationJsonLd } from "@/lib/seo/jsonld";
-import { contentYear, pageMetadata, pickDescription } from "@/lib/seo/metadata";
+import { contentYear, NOT_FOUND_METADATA, pageMetadata, pickDescription } from "@/lib/seo/metadata";
 
 /*
  * Place page (spec §4): the core SEO template. Sections follow the spec's
@@ -76,7 +76,7 @@ const h1For = (label: string, updatedAt: string) =>
 
 export async function generateMetadata({ params }: PageProps<"/destinations/[country]/[region]/[place]">): Promise<Metadata> {
   const { entry, page } = await load(params);
-  if (!entry || !page) return {};
+  if (!entry || !page) return NOT_FOUND_METADATA;
   return pageMetadata({
     title: `${entry.name} Travel Guide ${contentYear(page.updatedAt)}: Things to Do & Best Time`,
     seoTitle: page.seoTitle,

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { UgcStatusBadge } from "@/components/reviews/status-badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingBlock } from "@/components/ui/loading";
 import { requireUser } from "@/lib/auth/session";
 import { formatDate } from "@/lib/format";
 import { routes } from "@/lib/routes";
@@ -24,7 +24,7 @@ export default function MyStoriesPage() {
           Write a story
         </Link>
       </div>
-      <Suspense fallback={<Skeleton className="mt-6 h-40 w-full" />}>
+      <Suspense fallback={<LoadingBlock className="mt-6 h-40 w-full" />}>
         <Stories />
       </Suspense>
     </div>

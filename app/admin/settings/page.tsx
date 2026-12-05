@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AutoApproveForm } from "@/components/admin/moderation-actions";
-import { AnalyticsForm, CrawlersForm, LimitsForm, WhatsappForm } from "@/components/admin/ops/settings-forms";
-import { Skeleton } from "@/components/ui/skeleton";
+import { AnalyticsForm, CrawlersForm, LimitsForm, PrivacyForm, WhatsappForm } from "@/components/admin/ops/settings-forms";
+import { LoadingBlock } from "@/components/ui/loading";
 import { editorClient } from "@/lib/admin/content";
 import { requireRole } from "@/lib/auth/session";
 import { publicEnv } from "@/lib/env";
@@ -18,7 +18,7 @@ export default function SettingsPage() {
   return (
     <div className="max-w-3xl space-y-6">
       <h1 className="text-2xl font-bold">Settings</h1>
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <Suspense fallback={<LoadingBlock className="h-96 w-full" />}>
         <Settings />
       </Suspense>
     </div>
@@ -68,9 +68,15 @@ async function Settings() {
       </Card>
       <Card
         title="Analytics"
-        description="Loaded only after a visitor accepts analytics cookies (the consent banner and loader arrive in Phase 7). Leave empty for none."
+        description="Loaded only after a visitor accepts analytics cookies in the cookie banner. Leave both empty and no banner is shown."
       >
         <AnalyticsForm ga4Id={str(get("analytics").ga4_id)} clarityId={str(get("analytics").clarity_id)} />
+      </Card>
+      <Card
+        title="Privacy: keeping enquiries"
+        description="A daily job also deletes hashed IP addresses after 90 days and search records after 13 months (see the privacy policy)."
+      >
+        <PrivacyForm leadRetentionMonths={typeof get("privacy").lead_retention_months === "number" ? (get("privacy").lead_retention_months as number) : null} />
       </Card>
       <Card title="AI search limits" description="Questions answered by AI per person per hour. Plain search results are never limited. 0 turns AI answers off for that group.">
         <LimitsForm settingKey="search_limits" unit="AI answers" guest={int(search.guest_per_hour, 20)} user={int(search.user_per_hour, 60)} />

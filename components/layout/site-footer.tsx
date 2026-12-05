@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { cacheLife } from "next/cache";
+import { CookieSettingsButton } from "@/components/consent/cookie-settings-button";
 import { business, footerNav, site } from "@/lib/site";
 import { Logo } from "./logo";
 import { VerifiedValue } from "./todo-chip";
@@ -56,10 +57,11 @@ export function SiteFooter() {
           <p>
             © <CurrentYear /> {site.name}. All rights reserved.
           </p>
-          <p>
-            <VerifiedValue value={business.tourismRegistration}>
-              Tourism registration: {business.tourismRegistration}
-            </VerifiedValue>
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            {business.tourismRegistration !== null ? (
+              <VerifiedValue value={business.tourismRegistration}>Tourism registration: {business.tourismRegistration}</VerifiedValue>
+            ) : null}
+            <CookieSettingsButton variant="link" />
           </p>
         </div>
       </div>

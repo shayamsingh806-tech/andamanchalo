@@ -4,5 +4,8 @@
   "installCommand": "npm ci",
   "buildCommand": "npm run build",
   "regions": ["bom1"],
-  "crons": [{ "path": "/api/jobs/search-index", "schedule": "30 21 * * *" }]
+  "crons": [
+    { "path": "/api/jobs/search-index", "schedule": "30 21 * * *" },
+    { "path": "/api/jobs/maintenance", "schedule": "0 22 * * *" }
+  ]
 }

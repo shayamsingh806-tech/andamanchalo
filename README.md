@@ -228,7 +228,8 @@ the server, and row-level security checks it again in the database.
 | Search insights (`/admin/insights`) | Editors | Searches per day, top queries, queries with no results, AI answer outcomes |
 | Moderation (`/admin/moderation`) | Moderators, editors | Reviews, stories and reports (see above) |
 | Leads (`/admin/leads`) | Admins | Quote requests by status (new, contacted, quoted, won, lost), notes and contact log, CSV export |
-| Settings (`/admin/settings`) | Admins | WhatsApp number, AI crawler access, review auto-approval, analytics IDs, AI rate limits |
+| Settings (`/admin/settings`) | Admins | WhatsApp number, AI crawler access, review auto-approval, analytics IDs, AI rate limits, how long to keep enquiries |
+| Licences & partners (`/admin/partners`) | Admins | Licences and registrations, associations, partners and awards shown on the About page, with logos |
 | Team (`/admin/team`) | Admins | Who has which staff role; find an account by email to give it one |
 
 **The page editor** has one tab per part of the page, each saved on its own:
@@ -280,6 +281,49 @@ a live partner is a matter of setting `BOOKING_PROVIDER`.
   each file).
 - `/api/offers/hotels` validates the search and allows 30 searches per hour
   per visitor.
+
+## Trust, legal and privacy
+
+**Pages.** About, contact, how we review, editorial policy, privacy policy,
+terms, cancellation & refund policy and cookie policy live in
+`app/(site)/<page>/page.tsx`. Their titles, dates and review status are in
+`lib/trust/pages.ts`. The legal pages are drafts written from what the code
+does: a lawyer must review them before launch (see `CONTENT_TODO.md`).
+Business details (name, address, phone, registrations, grievance officer)
+are in `lib/site.ts`; partner logos are managed in the admin.
+
+**Launch gate.** `npm run build` first runs `scripts/predeploy.mts`. On a
+production deploy (`VERCEL_ENV`, Netlify `CONTEXT` or `SITE_ENV` set to
+production) it fails while business details, the About story or legal-page
+placeholders remain, and lists each one. Other builds only print them.
+`ALLOW_LAUNCH_PLACEHOLDERS=1` overrides it for a deliberate soft launch.
+
+**Cookie consent.** With a GA4 or Clarity ID set, first-time visitors see a
+banner with equal "Accept analytics" and "Reject analytics" buttons. Nothing
+optional loads until they accept. The choice is kept for 180 days in the
+`ac_consent` cookie (`lib/consent/consent.ts`). "Cookie settings" in the
+footer and on the cookie policy reopens it; rejecting later deletes the
+analytics cookies and reloads the page. A browser's Global Privacy Control
+signal counts as a rejection. With no analytics IDs there is no banner.
+
+**Data rights.** Signed-in travellers can, from `/account`:
+
+- **Download their data** as JSON (`/account/export`): profile, trips,
+  reviews, stories, helpful votes, reports, enquiries, staff roles and a
+  list of their uploaded photos.
+- **Delete their account.** Photos are removed from storage, then the
+  account, which deletes their trips, reviews, stories and votes. Enquiries
+  are kept as business records but unlinked. Staff must have their role
+  removed first.
+
+**Retention job.** `/api/jobs/maintenance` runs daily from Vercel Cron
+(Bearer `CRON_SECRET`; on other hosts, call it from any scheduler). It
+calls `public.run_privacy_maintenance()`, which:
+
+- clears hashed IPs and browser types after 90 days;
+- deletes rate-limit counters after a day and search records after 13 months;
+- anonymises enquiries after the number of months set in
+  **Admin → Settings → Privacy** (off until you set it).
 
 ## Set up Supabase
 
@@ -349,8 +393,10 @@ the browser bundle, so redeploy after changing them.
 - `SUPABASE_SERVICE_ROLE_KEY` is read only in `lib/supabase/admin.ts`, which
   can't be imported into browser code (`server-only`).
 - Every response carries a Content-Security-Policy and other security headers
-  (`lib/security-headers.ts`). Only the third-party services you configure are
-  allowed.
+  (`lib/security-headers.ts`). Third-party services are allowed only when you
+  configure them, except Google Analytics and Microsoft Clarity: their
+  origins are always allowed so analytics IDs can be set in the admin without
+  a redeploy, and their scripts load only after cookie consent.
 - Sign-in code requests are rate-limited per IP and per email; posting
   quotas for reviews, stories, reports and uploads are enforced in the
   database.

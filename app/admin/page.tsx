@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingBlock } from "@/components/ui/loading";
 import { CONTENT_TYPE_INFO, CONTENT_TYPES, type ContentType } from "@/lib/admin/entities";
 import { requireRole } from "@/lib/auth/session";
 import { getQueueCounts } from "@/lib/moderation/queue";
@@ -15,7 +15,7 @@ export default function AdminHome() {
   return (
     <div className="max-w-5xl">
       <h1 className="text-2xl font-bold">Dashboard</h1>
-      <Suspense fallback={<Skeleton className="mt-6 h-64 w-full" />}>
+      <Suspense fallback={<LoadingBlock className="mt-6 h-64 w-full" />}>
         <Dashboard />
       </Suspense>
     </div>
@@ -120,7 +120,7 @@ async function Dashboard() {
                     <td className="px-4 py-2">{by.published}</td>
                     <td className="px-4 py-2">
                       {by.in_review ? (
-                        <Link href={`${routes.adminContent(t)}?status=in_review`} className="font-semibold text-coral hover:underline">
+                        <Link href={`${routes.adminContent(t)}?status=in_review`} className="font-semibold text-coral-700 hover:underline">
                           {by.in_review}
                         </Link>
                       ) : (

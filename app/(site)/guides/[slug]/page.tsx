@@ -20,7 +20,7 @@ import { getGuidePage } from "@/lib/data/pages";
 import { formatDate } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import { articleJsonLd } from "@/lib/seo/jsonld";
-import { pageMetadata, pickDescription } from "@/lib/seo/metadata";
+import { NOT_FOUND_METADATA, pageMetadata, pickDescription } from "@/lib/seo/metadata";
 
 /**
  * Long-form guide: key takeaways first (the direct answer), an on-page table
@@ -56,7 +56,7 @@ async function load(params: Promise<Params>) {
 
 export async function generateMetadata({ params }: PageProps<"/guides/[slug]">): Promise<Metadata> {
   const { entry, page } = await load(params);
-  if (!entry || !page) return {};
+  if (!entry || !page) return NOT_FOUND_METADATA;
   return pageMetadata({
     title: page.title,
     seoTitle: page.seoTitle,
