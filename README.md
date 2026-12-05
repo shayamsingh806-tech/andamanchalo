@@ -12,7 +12,7 @@ search, moderated reviews and traveller stories, and an admin panel.
 
 Next.js 16 (App Router, Cache Components) · React 19 · TypeScript (strict) ·
 Tailwind CSS 4 + shadcn/ui · Supabase (Postgres, Auth, Storage) · Vitest +
-PGlite · deployed on Vercel (primary, Mumbai `bom1`) and Netlify.
+PGlite · Playwright · deployed on Vercel (primary, Mumbai `bom1`) and Netlify.
 
 ## Run it locally
 
@@ -35,6 +35,10 @@ keys are missing (sign-in, AI, analytics, WhatsApp) switch themselves off.
 | `npm test` | All tests, including database tests (no Docker needed) |
 | `npm run check` | lint + typecheck + tests + build + static check (run before every commit) |
 | `npm run check:static` | After a build: every sitemap URL is prerendered, readable without JavaScript, placeholder-free, with valid JSON-LD |
+| `npm run check:schema` | After a build: structured data against the schema.org vocabulary and Google's rich-result rules |
+| `npm run test:e2e` | Playwright end-to-end tests: builds with mock AI and serves it on port 3500 (see [Quality checks](#quality-checks)) |
+| `npm run check:links` | Against a running server: crawl it for broken links, images and #anchors (`-- --base <url>`, `--external`) |
+| `npm run lighthouse` | Against a running server: Lighthouse report for six key pages (`-- --base <url>`, `--runs 3`, `--desktop`) |
 | `npm run content:todo` | Regenerate the seed section of `CONTENT_TODO.md` |
 | `npm run db:push` | Apply `supabase/migrations` and `supabase/seed.sql` to the linked Supabase project |
 | `npm run db:seed` | Load the typed content seed (`content/seed`) as drafts into the database in `DATABASE_URL` (add `-- --publish` on dev/preview projects to publish it) |
@@ -265,6 +269,30 @@ Saving a published page refreshes its cached HTML at once.
 - **Transfer routes** (ferries, flights) have no admin form yet; edit them in
   the Supabase table editor.
 
+### Add a new destination
+
+Everything is done in the admin; no code changes or deploys are needed.
+
+1. **Parent first.** A place belongs to a region (and a region to a
+   country). If the region is new, create it under **Content → Regions**
+   and publish it.
+2. **Create the place** under **Content → Places → New**: name, slug,
+   region, summary, quick answer and coordinates (the trip planner and maps
+   need them).
+3. **Fill in the page**: main text, fact blocks (best time to visit, how to
+   reach, getting around…), FAQs, a hero image with alt text, and the SEO
+   tab. Mark each fact block verified when you have checked it.
+4. **Add its attractions and activities** under **Content → Attractions**
+   and **Content → Activities**, each linked to the new place.
+5. **Ferries and flights** to and from the place go in the `transfers`
+   table (Supabase table editor) until they get an admin form. Without
+   them the trip planner can't route to the new place.
+6. **Publish.** The place page, its things-to-do page, the sitemaps and
+   `llms.txt` refresh at once. Search indexes it straight after you
+   publish (the server needs `SUPABASE_SERVICE_ROLE_KEY` for that; the
+   nightly job catches anything missed). Check the SEO tab's checklist, and
+   run `npm run check:links` against a preview if you changed many links.
+
 ### Prices from booking partners
 
 `lib/providers/` gives every booking partner the same interface:
@@ -371,27 +399,319 @@ environment (for example production), follow the steps below.
    npm run db:grant-admin -- you@example.com
    ```
 
+## Quality checks
+
+`npm run check` (lint, types, unit and database tests, build, static check)
+runs before every commit. The checks below cover what those can't: real
+browsers, the live HTML and the running server.
+
+### End-to-end tests
+
+```bash
+npm run test:e2e
+```
+
+Playwright builds the site, serves it on port 3500 and drives a real
+browser through the two key journeys from the spec, plus a page-health
+sweep:
+
+| Test | What it does |
+|---|---|
+| Signed out: search and plan | Searches from the home page, waits for the AI answer, turns the search into an itinerary, builds a plan and checks that saving asks you to log in |
+| Search → build itinerary → save → share | The same, then signs in, checks the plan saved itself and shows in My Trips, creates a share link, opens it signed out (page shows, `noindex`), stops sharing and checks the link is gone |
+| Submit review → moderate → visible | A traveller reviews an attraction; it isn't public while pending; a moderator approves it in `/admin/moderation`; a signed-out visitor then sees it; the author sees "Published" |
+| Page health | Key pages (home, listings, search, builder, login, a 404) load with no console errors, uncaught exceptions or Content-Security-Policy blocks |
+
+**What the test server uses.** Mock AI and embeddings, so no paid calls.
+Email, Turnstile, analytics and Upstash are switched off. Everything else,
+including the Supabase project, comes from `.env.local`.
+
+**Signed-in tests and the database.** The last two tests need
+`SUPABASE_SERVICE_ROLE_KEY`; without it they skip themselves. With it, each
+run:
+
+- creates throwaway accounts named `e2e-…@example.com` through the Auth
+  admin API;
+- signs them in through the app's own `/auth/confirm` route with a link the
+  admin API generates, so no email is sent;
+- deletes them at the end. That also deletes their trip and review. A
+  sweep before and after the run removes accounts left by a run that
+  crashed.
+
+Run them against the dev or a staging project, never production. They
+refuse to run when `SITE_ENV`, `VERCEL_ENV` or `CONTEXT` is `production`.
+
+**Options**
+
+- **Browser:** run `npx playwright install chromium` once, or set
+  `E2E_BROWSER_CHANNEL=chrome` to use the Google Chrome you already have.
+- **A deployed preview:** `E2E_BASE_URL=https://… npm run test:e2e`.
+  The signed-in tests then need the key of that deployment's Supabase
+  project.
+- **Reuse a running test server:** `E2E_REUSE_SERVER=1`. `E2E_PORT`
+  changes the port.
+- **Reports:** `playwright-report/` (open with `npx playwright show-report`).
+  Failed tests keep a trace and a screenshot.
+
+### Structured data
+
+- `npm run check:static` checks every JSON-LD block against our own zod
+  schemas (`lib/seo/jsonld.ts`).
+- `npm run check:schema` checks it again with tools that don't depend on our
+  code: the page is read the way a crawler reads it, then Adobe's
+  open-source validator checks it against the official schema.org
+  vocabulary and Google's rich-result rules. Every type and property must
+  exist, and required properties must be present. The vocabulary is
+  downloaded from schema.org once and cached.
+
+**Manual spot check** (after each deploy that changes a page template):
+
+1. Open [Google's Rich Results Test](https://search.google.com/test/rich-results)
+   and test one live URL of each kind: the home page, a place, an attraction
+   (one with reviews if there is one), an itinerary and a guide.
+2. Expect **no errors**. "Breadcrumbs" should be detected on every page,
+   and "Review snippets" on attractions that have reviews.
+3. Paste the same URLs into the [Schema Markup Validator](https://validator.schema.org)
+   and expect zero errors and zero warnings.
+
+Two things to know: Google stopped showing FAQ rich results for most sites
+in 2023, and retired the sitelinks search box in 2024. The `FAQPage` and
+`WebSite` search markup is still valid and can still help other search
+engines and AI assistants read the page, so it stays.
+
+### Broken links
+
+```bash
+npm run build && npm run start
+```
+```bash
+npm run check:links
+```
+
+The crawler starts from the home page and every sitemap URL, then follows
+internal links. It reports:
+
+- internal links, images, scripts and stylesheets that don't end in a 2xx;
+- links to `#anchors` with no matching id on the target page;
+- links that go through a redirect (update them to the final URL).
+
+It doesn't crawl into `/admin`, `/account` or `/api`; it only checks that
+links to them answer. Add `--external` to request each external link once
+too (404/410 fail; bot blocks and timeouts are listed for a look by hand).
+Use `--base <url>` for a preview or the live site.
+
+### Lighthouse
+
+```bash
+npm run lighthouse -- --runs 3 --desktop
+```
+
+Audits the home page, a place, a things-to-do page, an attraction, an
+itinerary and a guide with Lighthouse's mobile preset (and desktop with
+`--desktop`). It fails if the home, place or things-to-do page scores below
+95 in any category on mobile (spec §14). HTML reports and a summary go to
+`reports/lighthouse/` (git-ignored).
+
+Previews and local builds send `noindex`, which caps the SEO score, so the
+script leaves SEO out and says so. To measure SEO locally, build in
+production mode with mock AI:
+
+```bash
+SITE_ENV=production ALLOW_LAUNCH_PLACEHOLDERS=1 NEXT_PUBLIC_SITE_URL=http://localhost:3000 AI_PROVIDER=mock EMBEDDINGS_PROVIDER=mock npm run build
+```
+```bash
+SITE_ENV=production AI_PROVIDER=mock EMBEDDINGS_PROVIDER=mock npm run start
+```
+
+Latest results: [docs/LIGHTHOUSE-REPORT.md](docs/LIGHTHOUSE-REPORT.md).
+Scores from a laptop are a guide; after launch, run it against the live URL
+and watch the field data in Search Console.
+
 ## Deploy
 
-Set the same environment variables on the host as in `.env.local` (see
-`.env.example` for which are secrets). `NEXT_PUBLIC_*` values are built into
-the browser bundle, so redeploy after changing them.
+The site runs on Vercel (primary) or Netlify from the same code. Both build
+with `npm run build`, which first runs the launch gate.
 
-- **Vercel:** import the repository. `vercel.json` pins the function region to
-  Mumbai (`bom1`). Only the Production environment is indexed by search
-  engines; previews send `noindex`.
-- **Netlify:** import the repository. `netlify.toml` sets the build and Node
-  22; Netlify installs its Next.js runtime automatically. Only the production
-  context is indexed.
-- **Other hosts:** set `SITE_ENV=production` on the live deployment so it is
-  indexable.
+### Before the first deploy
+
+1. **A production Supabase project**, separate from the dev one. Follow
+   [Set up Supabase](#set-up-supabase). Load the seed without `--publish`
+   (`npm run db:seed`) so editors review and publish each page themselves.
+2. **Clear the launch blockers.** The build refuses to deploy production
+   while business details, the About story or legal placeholders remain
+   (`npm run build` lists them; `CONTENT_TODO.md` section 1 explains each).
+   `ALLOW_LAUNCH_PLACEHOLDERS=1` overrides this for a deliberate soft
+   launch.
+3. **Make the secrets.** Run this three times, once each for `CRON_SECRET`,
+   `REVALIDATE_SECRET` and `IP_HASH_SALT`:
+   ```bash
+   openssl rand -hex 32
+   ```
+4. **Run the checks** locally: `npm run check` and `npm run test:e2e`.
+
+### Environment variables
+
+`.env.example` documents every variable. For production:
+
+| Group | Variables | Notes |
+|---|---|---|
+| Site | `NEXT_PUBLIC_SITE_URL` | The final domain, e.g. `https://www.example.com`. Canonical links, sitemaps and share links use it. |
+| Supabase | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Production project. The service-role key is a secret. |
+| AI and search | `ANTHROPIC_API_KEY`, `AI_MODEL`, `AI_MODEL_FAST`, `EMBEDDINGS_PROVIDER`, `EMBEDDINGS_API_KEY` | Without them the site falls back to keyword search and the quick planner. |
+| Email | `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `ADMIN_NOTIFY_EMAIL` | Lead and moderation notifications. |
+| Abuse | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `IP_HASH_SALT` | `IP_HASH_SALT` is required in production. |
+| Jobs | `CRON_SECRET`, `REVALIDATE_SECRET` | The daily jobs don't run without `CRON_SECRET`. |
+| Optional | `NEXT_PUBLIC_WHATSAPP_NUMBER`, `NEXT_PUBLIC_AUTH_GOOGLE`, `NEXT_PUBLIC_GA4_ID`, `NEXT_PUBLIC_CLARITY_ID`, `GOOGLE_SITE_VERIFICATION`, maps, `UPSTASH_*`, `BOOKING_PROVIDER` | WhatsApp, the GA4 and Clarity IDs, and AI crawler access can also be set in **Admin → Settings**. |
+
+`NEXT_PUBLIC_*` values and `GOOGLE_SITE_VERIFICATION` are built into the
+pages, so redeploy after changing them. Previews should point at the dev
+Supabase project and leave the analytics IDs blank.
+
+### Vercel
+
+1. **Import.** Push the repository to GitHub, GitLab or Bitbucket. In
+   Vercel, choose **Add New → Project** and import it. `vercel.json` sets
+   the install and build commands, runs functions in Mumbai (`bom1`, next
+   to Supabase) and schedules the two daily jobs.
+2. **Environment variables.** Under **Settings → Environment Variables**,
+   add the production values for **Production**, and dev-project values
+   for **Preview**. Mark the secrets as sensitive.
+3. **Deploy.** Vercel sets `VERCEL_ENV=production` on the production
+   deployment only, so only it is indexable. Previews send `noindex`.
+4. **Domain.** Under **Settings → Domains**, add `www` and the bare domain
+   (one redirecting to the other). Set `NEXT_PUBLIC_SITE_URL` to it and
+   redeploy.
+5. **Daily jobs.** With `CRON_SECRET` set, Vercel calls
+   `/api/jobs/search-index` and `/api/jobs/maintenance` every night and
+   sends the secret itself. Check **Settings → Cron Jobs** the next day.
+6. **Supabase sign-in URLs.** In Supabase (Authentication → URL
+   Configuration), set the Site URL to the domain. Add
+   `https://<domain>/auth/callback` and `https://<domain>/auth/confirm` to
+   the redirect URLs, plus your preview pattern, for example
+   `https://*-<team>.vercel.app/**`.
+
+Vercel's free Hobby plan is for personal, non-commercial projects; a
+business site needs a paid plan. Check Vercel's current terms before you
+launch.
+
+### Netlify
+
+1. **Import.** In Netlify, choose **Add new project** (older dashboards:
+   **Add new site**) → **Import an existing project**. `netlify.toml` sets the build command, publish directory and
+   Node 22. Netlify installs its Next.js runtime automatically.
+2. **Environment variables.** Under **Project configuration** (or **Site
+   configuration**) **→ Environment variables**, add them with the Builds and Functions scopes: production
+   values for the Production context, dev-project values for Deploy
+   Previews.
+3. **Deploy.** Netlify sets `CONTEXT=production` on the production deploy
+   only, so only it is indexable.
+4. **Domain.** Under **Domain management**, add the domain. Set
+   `NEXT_PUBLIC_SITE_URL` to it and redeploy.
+5. **Daily jobs.** `netlify/functions/job-search-index.mts` and
+   `job-maintenance.mts` are Netlify Scheduled Functions that call the job
+   endpoints with `CRON_SECRET`, at the same times as on Vercel. They run
+   on the published production deploy only. Check their function logs the
+   next day.
+6. **Function region.** If your plan lets you choose, put functions in
+   Mumbai (`ap-south-1`), next to Supabase.
+7. **Supabase sign-in URLs** as for Vercel, with a preview pattern like
+   `https://deploy-preview-*--<site>.netlify.app/**`.
+
+### Other hosts
+
+Any host that runs Node.js 22 works: `npm ci && npm run build`, then
+`npm run start`. Set `SITE_ENV=production` on the live deployment so it is
+indexable, and have a scheduler call both job endpoints daily with
+`Authorization: Bearer $CRON_SECRET`.
+
+### Check a deploy
+
+Against a preview first, then the live site:
+
+```bash
+npm run check:links -- --base https://<domain> --external
+```
+```bash
+npm run lighthouse -- --base https://<domain> --runs 3
+```
+```bash
+E2E_BASE_URL=https://<preview-url> npm run test:e2e
+```
+
+Run the end-to-end tests against previews on the dev project only: the
+signed-in tests create and delete accounts.
+
+## After launch
+
+A checklist for the first week. Tick items off in a copy of this list.
+
+**Google Search Console**
+
+- [ ] Add the site. A **Domain** property (verified with a DNS TXT record
+      at your registrar) covers `www`, the bare domain and http/https. A
+      **URL prefix** property can use the meta tag instead: put the code
+      in `GOOGLE_SITE_VERIFICATION`, redeploy, then click Verify.
+- [ ] **Submit the sitemap:** Indexing → Sitemaps → enter `sitemap.xml` →
+      Submit. It lists the per-section sitemaps; check they all show
+      "Success".
+- [ ] **URL inspection** on the home page and two or three key pages →
+      "Request indexing".
+- [ ] After a few days: **Pages** (indexed and excluded pages, and why),
+      **Enhancements** (Breadcrumbs, Review snippets; no errors) and
+      **Core Web Vitals**. The targets are LCP < 2.0 s, CLS < 0.05 and
+      INP < 200 ms.
+- [ ] Search Console emails indexing problems to the property's owners
+      and full users: add anyone who should get them under **Settings →
+      Users and permissions**.
+- [ ] **Bing Webmaster Tools:** import the property from Search Console,
+      which also brings the sitemap.
+
+**Google Analytics 4**
+
+- [ ] Create a GA4 property (time zone India, currency INR) and a **Web**
+      data stream for the domain. Copy its Measurement ID (`G-…`).
+- [ ] Put the ID in **Admin → Settings → Analytics** (no redeploy), or in
+      `NEXT_PUBLIC_GA4_ID` (redeploy).
+- [ ] Open the site in a private window: the cookie banner appears.
+      **Accept analytics** → you appear in GA4 **Reports → Realtime**.
+      **Reject** → nothing loads (no requests to Google in the browser's
+      network tab).
+- [ ] Admin → Data collection and modification → **Data retention**: set
+      it to match the privacy policy.
+- [ ] Admin → Product links → **Search Console links**: link the property.
+- [ ] Optional: a Microsoft Clarity project, with its ID in
+      **Admin → Settings → Analytics**.
+
+**Site and operations**
+
+- [ ] `https://<domain>/robots.txt` allows crawling. A preview URL's page
+      source shows `noindex`.
+- [ ] The day after launch, the daily jobs ran (Vercel: Settings → Cron
+      Jobs; Netlify: the function logs) and **Admin → Search insights**
+      shows searches.
+- [ ] Rich Results Test and Schema Markup Validator spot checks on live
+      URLs (see [Structured data](#structured-data)).
+- [ ] `check:links --external` and `lighthouse` against the live domain
+      (see [Check a deploy](#check-a-deploy)). Save the Lighthouse summary
+      in `docs/LIGHTHOUSE-REPORT.md`.
+- [ ] Supabase: custom SMTP for sign-in emails, the production Auth URLs,
+      and **Advisors** (security and performance) with no warnings. Decide
+      how long backups must be kept, and fill that into the privacy policy.
+- [ ] Staff accounts: the first admin (`npm run db:grant-admin`), then
+      editors and moderators from **Admin → Team**.
+- [ ] Send a test enquiry and a test review on the live site and check
+      the notification emails arrive. Then remove the review in **Admin →
+      Moderation** and mark the enquiry "lost" in **Admin → Leads**.
+- [ ] Every month: the **Stale content** report and `CONTENT_TODO.md`.
 
 ## Security
 
 - Row-level security is on for every table; privileged changes go through
   `SECURITY DEFINER` functions that check roles.
-- `SUPABASE_SERVICE_ROLE_KEY` is read only in `lib/supabase/admin.ts`, which
-  can't be imported into browser code (`server-only`).
+- In the app, `SUPABASE_SERVICE_ROLE_KEY` is read only in
+  `lib/supabase/admin.ts`, which can't be imported into browser code
+  (`server-only`). Outside the app, only the CLI scripts and the E2E test
+  setup (`e2e/support/accounts.ts`) use it.
 - Every response carries a Content-Security-Policy and other security headers
   (`lib/security-headers.ts`). Third-party services are allowed only when you
   configure them, except Google Analytics and Microsoft Clarity: their

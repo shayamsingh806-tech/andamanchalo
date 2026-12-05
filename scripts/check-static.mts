@@ -16,31 +16,13 @@
  * The SEO files (robots.txt, sitemaps, llms.txt, llms-full.txt, logo) must be
  * prerendered and free of placeholders.
  */
-import { existsSync, readFileSync } from "node:fs";
-import path from "node:path";
 import { schemas, type JsonLdType } from "../lib/seo/jsonld";
+import { isStatic, locPaths, pageHtml, requireBuild, routeBody as body, sitemapPages } from "./lib/build-output";
 
-const root = path.resolve(import.meta.dirname, "..");
-const appDir = path.join(root, ".next/server/app");
-const manifestFile = path.join(root, ".next/prerender-manifest.json");
-
-if (!existsSync(manifestFile)) {
-  console.error("No build output found. Run `npm run build` first.");
-  process.exit(1);
-}
-
-interface PrerenderRoute {
-  response?: string;
-  compute?: string;
-}
-const routes: Record<string, PrerenderRoute> = JSON.parse(readFileSync(manifestFile, "utf8")).routes;
+requireBuild();
 
 const errors: string[] = [];
 const fail = (where: string, message: string) => errors.push(`${where}: ${message}`);
-
-const isStatic = (route: string) => routes[route]?.response === "complete" && routes[route]?.compute === "static";
-const body = (route: string) => readFileSync(path.join(appDir, `${route}.body`), "utf8");
-const locPaths = (xml: string) => [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]!).pathname);
 
 /* ---- SEO files ----------------------------------------------------------- */
 
@@ -54,17 +36,9 @@ for (const file of ["/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt"
 
 /* ---- pages from the sitemaps ------------------------------------------- */
 
-const sitemapFiles = locPaths(body("/sitemap.xml"));
-if (sitemapFiles.length === 0) fail("/sitemap.xml", "lists no sitemap files");
-
-const pages: string[] = [];
-for (const file of sitemapFiles) {
-  if (!isStatic(file)) {
-    fail(file, "sitemap file not prerendered as static");
-    continue;
-  }
-  pages.push(...locPaths(body(file)));
-}
+const sitemapProblems: string[] = [];
+const pages = sitemapPages(sitemapProblems);
+errors.push(...sitemapProblems);
 
 const KNOWN_TYPES = new Set(Object.keys(schemas));
 
@@ -115,12 +89,11 @@ for (const page of pages) {
     fail(page, "not prerendered as a complete static page");
     continue;
   }
-  const htmlFile = path.join(appDir, `${page === "/" ? "/index" : page}.html`);
-  if (!existsSync(htmlFile)) {
+  const html = pageHtml(page);
+  if (html == null) {
     fail(page, "prerendered HTML file not found");
     continue;
   }
-  const html = readFileSync(htmlFile, "utf8");
 
   const h1s = html.match(/<h1[\s>]/g)?.length ?? 0;
   if (h1s !== 1) fail(page, `expected one <h1>, found ${h1s}`);
@@ -151,7 +124,7 @@ for (const page of pages) {
 /* ---- report --------------------------------------------------------------- */
 
 console.log(
-  `Checked ${pages.length} pages from ${sitemapFiles.length} sitemaps, ${jsonLdBlocks} JSON-LD items, ${SEO_FILES.length} SEO files.`,
+  `Checked ${pages.length} pages from ${locPaths(body("/sitemap.xml")).length} sitemaps, ${jsonLdBlocks} JSON-LD items, ${SEO_FILES.length} SEO files.`,
 );
 if (errors.length > 0) {
   console.error(`\n${errors.length} problem(s):\n${errors.map((e) => `  - ${e}`).join("\n")}`);

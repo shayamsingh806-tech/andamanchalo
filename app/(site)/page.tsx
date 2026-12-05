@@ -181,18 +181,21 @@ export default async function HomePage() {
               title: "Day-by-day itineraries",
               body: "Tell us your dates, pace and interests and get a realistic plan with ferry buffers built in.",
               href: routes.itineraryBuilder,
+              cta: "Build an itinerary",
             },
             {
               icon: MapPinnedIcon,
               title: "Practical guides",
               body: "Islands, beaches and activities explained, with every fact checked and dated by our editors.",
               href: routes.guides,
+              cta: "Browse the guides",
             },
             {
               icon: MessageSquareQuoteIcon,
               title: "Reviews from real travellers",
               body: "Every review is moderated before it appears, and verified trips are clearly labelled.",
               href: routes.reviews,
+              cta: "Read reviews",
             },
           ].map((item) => (
             <li key={item.title} className="rounded-xl border bg-sand/50 p-6">
@@ -200,7 +203,7 @@ export default async function HomePage() {
               <h3 className="mt-3 text-lg font-semibold">{item.title}</h3>
               <p className="mt-2 text-sm text-muted-foreground">{item.body}</p>
               <Link href={item.href} className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-lagoon-700 hover:underline">
-                Learn more <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+                {item.cta} <ArrowRightIcon className="size-3.5" aria-hidden="true" />
               </Link>
             </li>
           ))}

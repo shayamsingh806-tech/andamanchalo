@@ -10,3 +10,9 @@
 
 # Deploy previews and branch deploys get CONTEXT != "production", which keeps
 # them noindex (see lib/security-headers.ts).
+
+# Daily jobs (search index, privacy retention) run as Netlify Scheduled
+# Functions from netlify/functions/, the twins of the crons in vercel.json.
+# They need CRON_SECRET in the site's environment variables.
+[functions]
+  directory = "netlify/functions"

@@ -48,3 +48,6 @@ next-env.d.ts
 /test-results
 /supabase/.temp
 /supabase/.branches
+
+# reports (Lighthouse HTML)
+/reports

@@ -20,7 +20,11 @@
     "db:grant-admin": "tsx scripts/db.mts grant-admin",
     "db:types": "tsx scripts/gen-db-types.mts",
     "search:index": "tsx --conditions=react-server scripts/search-index.mts",
-    "db:types:remote": "supabase gen types --lang=typescript --remote --schema public > lib/supabase/database.types.ts"
+    "db:types:remote": "supabase gen types --lang=typescript --remote --schema public > lib/supabase/database.types.ts",
+    "test:e2e": "playwright test",
+    "check:schema": "tsx scripts/check-schema.mts",
+    "check:links": "tsx scripts/check-links.mts",
+    "lighthouse": "tsx scripts/lighthouse.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
@@ -53,15 +57,21 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@adobe/structured-data-validator": "^1.7.1",
     "@electric-sql/pglite": "^0.6.1",
     "@electric-sql/pglite-pgvector": "^0.1.1",
+    "@marbec/web-auto-extractor": "^2.2.1",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/leaflet": "^1.9.23",
     "@types/node": "^24.19.4",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "chrome-launcher": "^1.2.3",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
+    "htmlparser2": "^12.0.0",
+    "lighthouse": "^13.7.0",
     "postgres": "^4.2.0",
     "supabase": "^3.5.0",
     "tailwindcss": "4.3.3",
