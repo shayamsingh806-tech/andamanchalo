@@ -72,11 +72,14 @@ export function SearchBox({
   id = "site-search",
   defaultValue = "",
   placeholder = "Search beaches, scuba, ferries…",
+  onNavigate,
 }: {
   className?: string;
   id?: string;
   defaultValue?: string;
   placeholder?: string;
+  /** Called when a search or suggestion starts a navigation (e.g. to close a menu). */
+  onNavigate?: () => void;
 }) {
   const router = useRouter();
   const listId = useId();
@@ -144,6 +147,7 @@ export function SearchBox({
   function choose(option: Option) {
     setOpen(false);
     setActive(-1);
+    onNavigate?.();
     if (option.kind === "page") {
       router.push(option.page.url);
       return;
@@ -211,6 +215,7 @@ export function SearchBox({
       onSubmit={() => {
         saveRecent(value);
         setOpen(false);
+        onNavigate?.();
       }}
     >
       <label htmlFor={id} className="sr-only">

@@ -122,6 +122,44 @@ needed); `jobs` runs one worker pass; `sql` prints a single SQL statement that
 loads the documents without embeddings, for pasting into the Supabase SQL
 editor when you have only the anon key.
 
+## Itinerary builder
+
+`/itinerary-builder` plans a trip in six short steps (places, dates, travellers,
+budget, pace and interests, needs) and builds it day by day.
+
+- **Grounded AI.** The model only sees our own published stops, transfers and
+  places, under short references (`P12`, `T3`, `L1`), never database ids, and
+  answers in a zod-checked JSON shape. It picks stops and order. It never sets
+  times, prices or distances: anything that looks like one is removed from its
+  notes (`lib/itinerary/notes.ts`). Days stream into the page as they are
+  written.
+- **The engine owns feasibility** (`lib/itinerary/engine.ts`, unit-tested). It
+  schedules each day from verified durations, or a planning allowance clearly
+  labelled as one, and warns about closed days, ferry check-in buffers,
+  no diving within 24 hours of the flight home, packed days, stops on the
+  wrong island and months out of season. `repairPlan` fixes what the AI gets
+  wrong (missing ferry legs, repeated stops, diving too late, not getting
+  back).
+- **Without AI** (no key, over the hourly limit or a provider error), the
+  quick planner (`lib/itinerary/greedy.ts`) builds the plan instead.
+  Travellers can also start from a blank plan or a sample itinerary.
+- **Editing.** Drag stops between times of day and days (keyboard works too),
+  add, remove or swap for a similar stop, add notes and days, undo. The map
+  (Leaflet, OpenStreetMap tiles) shows numbered pins for stops with verified
+  coordinates. The plan is kept in the browser until it is saved.
+- **Save and share.** Anyone can build a trip; saving needs an account
+  (`/account/trips`: rename, duplicate, delete). A share link
+  (`/trip/<id>`, not indexed) shows the saved version; the owner can turn it
+  off. Export to PDF, `.ics` calendar (one all-day event per day) or Google
+  Calendar, or share on WhatsApp.
+- **Get this trip quoted** saves a lead with a copy of the trip (service role,
+  after validation, rate limits and Turnstile when configured), emails
+  `ADMIN_NOTIFY_EMAIL` through Resend when configured, and offers WhatsApp with
+  the trip filled in.
+- **Limits.** AI plans are limited per hour (5 for guests, 20 for signed-in
+  users) in the `itinerary_limits` site setting; 0 turns AI plans off. Saved
+  trips are capped at 50 new trips a day per user in the database.
+
 ## Set up Supabase
 
 **Development project:** `andaman-chalo-dev` (project ref `jnhhtjzroegsspafarxz`,

@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { publicEnv } from "@/lib/env";
 import { isProductionDeployEnv } from "@/lib/security-headers";
 
 /**
@@ -52,7 +53,9 @@ export const features = {
   ai: serverEnv.AI_PROVIDER === "mock" || Boolean(serverEnv.ANTHROPIC_API_KEY),
   embeddings: serverEnv.EMBEDDINGS_PROVIDER === "mock" || Boolean(serverEnv.EMBEDDINGS_API_KEY),
   email: Boolean(serverEnv.RESEND_API_KEY && serverEnv.RESEND_FROM_EMAIL),
-  turnstile: Boolean(serverEnv.TURNSTILE_SECRET_KEY),
+  // Both halves: without the site key the browser shows no widget, so every
+  // check would fail.
+  turnstile: Boolean(serverEnv.TURNSTILE_SECRET_KEY && publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY),
   upstash: Boolean(serverEnv.UPSTASH_REDIS_REST_URL && serverEnv.UPSTASH_REDIS_REST_TOKEN),
 } as const;
 

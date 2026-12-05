@@ -10,8 +10,8 @@ import { getServerSupabase } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "My account" };
 
 /*
- * Phase 1 placeholder. Saved trips, reviews, stories, profile editing, data
- * export and account deletion arrive in later phases.
+ * Account home. Saved trips live at /account/trips; reviews, stories,
+ * profile editing, data export and account deletion arrive in later phases.
  */
 export default function AccountPage() {
   return (
@@ -41,13 +41,19 @@ async function AccountSummary() {
         {profile?.username && <p className="text-sm text-muted-foreground">@{profile.username}</p>}
         {user.email && <p className="mt-1 text-sm break-all text-muted-foreground">{user.email}</p>}
       </div>
-      <p className="text-muted-foreground">
-        Your saved trips, reviews and stories will appear here. Start by{" "}
-        <Link href={routes.itineraryBuilder} className="font-semibold text-lagoon-700 hover:underline">
-          planning a trip
-        </Link>
-        .
-      </p>
+      <div className="rounded-xl border p-6">
+        <h2 className="text-lg font-semibold">Trips</h2>
+        <p className="mt-1 text-muted-foreground">
+          <Link href={routes.myTrips} className="font-semibold text-lagoon-700 hover:underline">
+            My trips
+          </Link>{" "}
+          holds the plans you&apos;ve saved, or{" "}
+          <Link href={routes.itineraryBuilder} className="font-semibold text-lagoon-700 hover:underline">
+            plan a new trip
+          </Link>
+          . Your reviews and stories will appear here too.
+        </p>
+      </div>
       <div className="flex flex-wrap gap-3">
         {isStaff && (
           <Link href={routes.admin} className="inline-flex h-11 items-center rounded-lg border px-5 font-semibold hover:bg-muted">

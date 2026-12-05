@@ -4,7 +4,16 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { serverEnv } from "@/lib/env.server";
 import { logAiRequest } from "./log";
-import type { AiCallStatus, AiProvider, StreamOutcome, StructuredRequest, StructuredResult, TextStreamRequest } from "./types";
+import type {
+  AiCallStatus,
+  AiProvider,
+  JsonStreamOutcome,
+  JsonStreamRequest,
+  StreamOutcome,
+  StructuredRequest,
+  StructuredResult,
+  TextStreamRequest,
+} from "./types";
 
 /*
  * Claude via the official SDK (server only; the key never reaches the browser).
@@ -18,7 +27,10 @@ import type { AiCallStatus, AiProvider, StreamOutcome, StructuredRequest, Struct
  *   model without fallbacks the request simply runs alone. A final
  *   stop_reason "refusal" is reported as status "refused", never as content.
  * - No SDK retries: callers have hard time limits and their own fallback
- *   (keyword-only search).
+ *   (keyword-only search, the quick itinerary planner).
+ * - streamJson (itineraries) passes the JSON schema without the SDK's
+ *   auto-parse, so a truncated or refused reply ends as a status instead of
+ *   an exception; the caller's zod schema validates the finished document.
  */
 
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
@@ -145,6 +157,83 @@ export const anthropicProvider: AiProvider = {
       clearTimeout(total);
       req.signal?.removeEventListener("abort", onCallerAbort);
       controller.abort(); // stops the HTTP stream if the consumer quit early
+    }
+  },
+
+  async *streamJson<T>(req: JsonStreamRequest<T>): AsyncGenerator<string, JsonStreamOutcome<T>> {
+    const model = this.model(false);
+    const started = Date.now();
+    const controller = new AbortController();
+    let timedOut = false;
+    const timeout = () => {
+      timedOut = true;
+      controller.abort();
+    };
+    const onCallerAbort = () => controller.abort();
+    req.signal?.addEventListener("abort", onCallerAbort, { once: true });
+    let firstToken: ReturnType<typeof setTimeout> | null = setTimeout(timeout, req.firstTokenTimeoutMs);
+    const total = setTimeout(timeout, req.totalTimeoutMs);
+    // Schema only (no `parse`): constrained decoding without the SDK throwing on a bad document.
+    const { type, schema } = betaZodOutputFormat(req.schema);
+
+    const stream = sdk().beta.messages.stream(
+      {
+        model,
+        max_tokens: req.maxTokens,
+        betas: [FALLBACK_BETA],
+        fallbacks: "default",
+        system: req.system,
+        messages: [{ role: "user", content: req.prompt }],
+        output_config: { effort: req.effort, format: { type, schema } },
+      },
+      { signal: controller.signal, maxRetries: 0 },
+    );
+
+    let text = "";
+    try {
+      for await (const event of stream) {
+        if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
+          if (firstToken) {
+            clearTimeout(firstToken);
+            firstToken = null;
+          }
+          text += event.delta.text;
+          yield event.delta.text;
+        }
+      }
+      const message = await stream.finalMessage();
+      let status: AiCallStatus = message.stop_reason === "refusal" ? "refused" : "ok";
+      let data: T | null = null;
+      if (status === "ok") {
+        try {
+          const parsed = req.schema.safeParse(JSON.parse(text));
+          if (parsed.success) data = parsed.data;
+          else status = "error";
+        } catch {
+          status = "error";
+        }
+      }
+      logAiRequest(req.meta, {
+        provider: "anthropic",
+        model: message.model,
+        status,
+        latencyMs: Date.now() - started,
+        inputTokens: message.usage.input_tokens,
+        outputTokens: message.usage.output_tokens,
+        cacheReadTokens: message.usage.cache_read_input_tokens,
+        stopReason: message.stop_reason,
+        errorCode: status === "error" ? (message.stop_reason === "max_tokens" ? "max_tokens" : "unparseable") : null,
+      });
+      return { status, stopReason: message.stop_reason, data };
+    } catch (error) {
+      const { status, code } = errorStatus(error, timedOut);
+      logAiRequest(req.meta, { provider: "anthropic", model, status, latencyMs: Date.now() - started, errorCode: code });
+      return { status, stopReason: null, data: null };
+    } finally {
+      if (firstToken) clearTimeout(firstToken);
+      clearTimeout(total);
+      req.signal?.removeEventListener("abort", onCallerAbort);
+      controller.abort();
     }
   },
 };

@@ -43,6 +43,15 @@ Migration `20261204191608_search.sql`.
 - **Child-table triggers** (`private.child_enqueue_embedding`): editing a published page's blocks, FAQs, tags, places or itinerary days queues it for re-indexing, just as editing the page itself does.
 - **Worker RPCs** (service role only): `finish_embedding_job()` (retry with backoff 2, 4, 8 and 16 minutes, failed after 5 attempts), `documents_missing_embeddings()` (new pages, or every page after an embedding model change), and `replace_search_chunks()` (swaps a document's chunks in one transaction, skipped if the page changed meanwhile). `claim_embedding_jobs()` also reclaims jobs stuck in `processing` for 15 minutes.
 - **`popular_searches()`** (service role only): queries that found results, typed in at least `p_min_sessions` (never below 3) different daily-salted sessions, so a one-off query can't be read back. Scrubbed placeholders such as `[email]` are excluded.
+
+### Changes made in Phase 4 (itinerary builder)
+
+Migration `20261205020514_itinerary_builder.sql`.
+
+- **`leads.trip_snapshot` is size-capped** (`leads_trip_snapshot_size`): an object of at most 256 KB, the same cap as `trips.plan`, so a crafted quote request can't store an oversized payload. Quote leads are inserted by the server with the service role after zod validation, Turnstile (when configured) and rate limits.
+- **`site_settings.itinerary_limits`** (private): `{guest_per_hour: 5, user_per_hour: 20}`, AI-generated plans per hour. 0 turns AI plans off for that group; the quick planner (no AI) still works.
+- **The engine's road factor is a constant** (`ROAD_FACTOR` in `lib/itinerary/geo.ts`), not read from the `itinerary` setting, because the same engine runs in the browser while the traveller edits. The setting stays reserved for later tuning.
+- **Plans are stored as validated JSON** (`lib/itinerary/schema.ts`, `v: 1`): days of items that reference `pois` and `transfer_routes` by id, plus custom notes. Saving snapshots the engine's estimated times into the plan so shared links and PDFs match the editor. Shared trips are read through `get_shared_trip()`, which returns only the share fields.
 ---
 
 ## 1. Conventions
@@ -543,7 +552,8 @@ site_settings
   -- keys: whatsapp_number, business (legal name/address/phone/email/licences), ai_crawlers
   --   {GPTBot:true, OAI-SearchBot:true, ClaudeBot:true, PerplexityBot:true, Google-Extended:true},
   --   auto_approve {enabled:false, min_trust_level:3}, analytics {ga4_id, clarity_id},
-  --   search_limits {guest_per_hour:20, user_per_hour:60}, itinerary {road_factor:1.3, ...}
+  --   search_limits {guest_per_hour:20, user_per_hour:60},
+  --   itinerary_limits {guest_per_hour:5, user_per_hour:20}, itinerary {road_factor:1.3} (reserved)
   -- env vars give defaults; non-secret settings here override them. Secrets never stored here.
 
 redirects

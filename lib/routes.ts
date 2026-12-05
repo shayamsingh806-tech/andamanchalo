@@ -26,6 +26,7 @@ export const routes = {
   author: (slug: string) => `/team/${slug}`,
   login: "/login",
   account: "/account",
+  myTrips: "/account/trips",
   admin: "/admin",
   about: "/about",
   contact: "/contact",

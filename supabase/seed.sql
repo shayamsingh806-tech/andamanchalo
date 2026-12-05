@@ -16,6 +16,9 @@ insert into public.site_settings (key, value, is_public) values
   ('auto_approve', '{"enabled": false, "min_trust_level": 3}', false),
   -- AI search quotas per hour.
   ('search_limits', '{"guest_per_hour": 20, "user_per_hour": 60}', false),
+  -- AI-generated itineraries per hour (0 turns AI plans off for that group;
+  -- the quick planner still works).
+  ('itinerary_limits', '{"guest_per_hour": 5, "user_per_hour": 20}', false),
   -- Itinerary engine tuning: straight-line km x road_factor approximates road
   -- distance when no route data exists. A planning heuristic, not a fact
   -- shown to users.

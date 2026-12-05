@@ -55,6 +55,29 @@ describe("trips", () => {
   });
 });
 
+describe("quote leads", () => {
+  const insert = (snapshot: unknown) =>
+    asService(db, (tx) =>
+      tx.query(
+        `insert into public.leads (name, email, source, consent_version, trip_snapshot)
+         values ('Asha', 'asha@example.com', 'itinerary_quote', 'quote-test', $1)`,
+        [snapshot === null ? null : JSON.stringify(snapshot)],
+      ),
+    );
+
+  it("accepts a trip snapshot object and none at all", async () => {
+    await insert({ inputs: {}, plan: { days: [] } });
+    await insert(null);
+    const { n } = await row<{ n: number }>(db, `select count(*)::int as n from public.leads where source = 'itinerary_quote'`);
+    expect(n).toBe(2);
+  });
+
+  it("rejects oversized or non-object snapshots", async () => {
+    await expect(insert({ blob: "x".repeat(300_000) })).rejects.toThrow(/leads_trip_snapshot_size/);
+    await expect(insert(["not", "an", "object"])).rejects.toThrow(/leads_trip_snapshot_size/);
+  });
+});
+
 describe("redirects", () => {
   it("adds a 301 when a published POI slug changes, and collapses chains", async () => {
     await db.query(`update public.pois set slug = 'radhanagar' where id = $1`, [w.pois.published]);

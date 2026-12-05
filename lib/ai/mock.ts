@@ -1,6 +1,14 @@
 import "server-only";
 
-import type { AiProvider, StreamOutcome, StructuredRequest, StructuredResult, TextStreamRequest } from "./types";
+import type {
+  AiProvider,
+  JsonStreamOutcome,
+  JsonStreamRequest,
+  StreamOutcome,
+  StructuredRequest,
+  StructuredResult,
+  TextStreamRequest,
+} from "./types";
 
 /**
  * AI_PROVIDER=mock: deterministic output with no network calls, for local
@@ -27,5 +35,18 @@ export const mockProvider: AiProvider = {
       await new Promise((resolve) => setTimeout(resolve, 15));
     }
     return { status: "ok", stopReason: "end_turn" };
+  },
+
+  async *streamJson<T>(req: JsonStreamRequest<T>): AsyncGenerator<string, JsonStreamOutcome<T>> {
+    const parsed = req.schema.safeParse(req.mock());
+    if (!parsed.success) return { status: "error", stopReason: null, data: null };
+    // In small chunks, so incremental parsing and the progress UI get exercised.
+    const text = JSON.stringify(parsed.data);
+    for (let i = 0; i < text.length; i += 40) {
+      if (req.signal?.aborted) return { status: "error", stopReason: null, data: null };
+      yield text.slice(i, i + 40);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    return { status: "ok", stopReason: "end_turn", data: parsed.data };
   },
 };

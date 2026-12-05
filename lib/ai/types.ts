@@ -52,10 +52,40 @@ export interface StreamOutcome {
   stopReason: string | null;
 }
 
+/** How hard the model thinks (output_config.effort). */
+export type AiEffort = "low" | "medium" | "high";
+
+/**
+ * A streamed structured reply: text deltas of one JSON document matching
+ * `schema` (so callers can act on parts as they complete), then the whole
+ * document validated.
+ */
+export interface JsonStreamRequest<T> {
+  system: string;
+  prompt: string;
+  schema: z.ZodType<T>;
+  maxTokens: number;
+  effort: AiEffort;
+  /** Abort when no output text has arrived after this long (thinking comes first). */
+  firstTokenTimeoutMs: number;
+  totalTimeoutMs: number;
+  signal?: AbortSignal;
+  meta: AiCallMeta;
+  /** Deterministic document for the mock provider. */
+  mock: () => T;
+}
+
+export interface JsonStreamOutcome<T> extends StreamOutcome {
+  /** The validated document when status is "ok". */
+  data: T | null;
+}
+
 export interface AiProvider {
   readonly name: "anthropic" | "mock";
   model(fast?: boolean): string;
   structured<T>(request: StructuredRequest<T>): Promise<StructuredResult<T>>;
   /** Yields text deltas; the generator's return value says how it ended. */
   streamText(request: TextStreamRequest): AsyncGenerator<string, StreamOutcome>;
+  /** Yields JSON text deltas; the return value carries the validated document. */
+  streamJson<T>(request: JsonStreamRequest<T>): AsyncGenerator<string, JsonStreamOutcome<T>>;
 }

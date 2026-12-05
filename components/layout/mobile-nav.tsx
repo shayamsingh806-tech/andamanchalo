@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { ChevronDownIcon, MenuIcon } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -9,16 +8,15 @@ import { mainNav, site } from "@/lib/site";
 import { routes } from "@/lib/routes";
 import { SearchBox } from "@/components/search/search-box";
 
-/** Slide-out navigation for small screens. Closes itself on navigation. */
+/**
+ * Slide-out navigation for small screens. Closes itself when a link in it is
+ * followed or a search starts. It deliberately doesn't read the pathname:
+ * that would make the site header wait for URL data on routes with unknown
+ * params (such as shared trips) instead of being part of the static shell.
+ */
 export function MobileNav() {
   const [open, setOpen] = useState(false);
-  const pathname = usePathname();
-  const [lastPath, setLastPath] = useState(pathname);
-  if (pathname !== lastPath) {
-    // Route changed while the sheet was open (link clicked): close it.
-    setLastPath(pathname);
-    setOpen(false);
-  }
+  const close = () => setOpen(false);
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -42,9 +40,15 @@ export function MobileNav() {
           <SheetDescription className="sr-only">Site navigation</SheetDescription>
         </SheetHeader>
         <div className="border-b p-4">
-          <SearchBox id="mobile-search" />
+          <SearchBox id="mobile-search" onNavigate={close} />
         </div>
-        <nav aria-label="Main" className="flex-1 p-2">
+        <nav
+          aria-label="Main"
+          className="flex-1 p-2"
+          onClick={(event) => {
+            if ((event.target as Element).closest("a[href]")) close();
+          }}
+        >
           <ul className="grid gap-1">
             {mainNav.map((item) =>
               "href" in item ? (
@@ -98,6 +102,7 @@ export function MobileNav() {
         <div className="border-t p-4">
           <Link
             href={routes.itineraryBuilder}
+            onClick={close}
             className="flex h-11 w-full items-center justify-center rounded-lg bg-primary font-medium text-primary-foreground hover:bg-lagoon-700"
           >
             Plan my trip
