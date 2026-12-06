@@ -219,7 +219,7 @@ export function ItineraryBuilder({ catalog, aiEnabled }: { catalog: PlannerCatal
     return true;
   }, [router]);
 
-  const share = useCallback(async (shared: boolean): Promise<string | null> => {
+  const share = useCallback(async (shared: boolean): Promise<{ shareId: string | null } | null> => {
     const id = draftRef.current.tripId;
     if (!id) return null;
     const res = await setTripShared(id, shared);
@@ -229,7 +229,7 @@ export function ItineraryBuilder({ catalog, aiEnabled }: { catalog: PlannerCatal
     }
     setState((s) => ({ ...s, draft: { ...s.draft, shareId: res.shareId } }));
     draftRef.current = { ...draftRef.current, shareId: res.shareId };
-    return res.shareId;
+    return { shareId: res.shareId };
   }, []);
 
   // ?trip=<id>: open a saved trip.

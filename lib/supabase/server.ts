@@ -2,6 +2,7 @@ import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { isSupabaseConfigured, publicEnv } from "@/lib/env";
 import type { Database } from "./database.types";
@@ -17,6 +18,12 @@ import type { Database } from "./database.types";
 export async function getServerSupabase(): Promise<SupabaseClient<Database> | null> {
   if (!isSupabaseConfigured) return null;
   const cookieStore = await cookies();
+  // Creating the client starts an auth listener that loads the session in
+  // the background and reads the clock (Date.now()) to check its expiry.
+  // Under Cache Components that read must happen at request time, not while
+  // Next.js prerenders the route with cookies, so mark the boundary first.
+  // (During a request io() resolves at once.)
+  await io();
   return createServerClient<Database>(
     publicEnv.NEXT_PUBLIC_SUPABASE_URL!,
     publicEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY!,

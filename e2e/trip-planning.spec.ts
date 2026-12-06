@@ -102,12 +102,18 @@ test.describe("signed in", () => {
       await expect(shared.getByRole("heading", { level: 1 })).toHaveText(title);
       await expect(shared.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
 
-      // Turning sharing off kills the link straight away.
+      // Turning sharing off kills the link straight away. The page isn't
+      // cached (so this takes effect at once), which means the lookup runs
+      // after Next.js has started streaming: the not-found page arrives with
+      // HTTP 200 plus noindex, as Cache Components documents for
+      // request-time notFound().
       await page.getByRole("button", { name: "Share" }).click();
       await page.getByRole("menuitem", { name: "Stop sharing" }).click();
       await expect(page.getByText("Sharing turned off. The old link no longer works.")).toBeVisible();
-      const gone = await shared.goto(shareUrl);
-      expect(gone?.status()).toBe(404);
+      await shared.goto(shareUrl);
+      await expect(shared.getByRole("heading", { level: 1 })).toHaveText("We couldn't find that page");
+      await expect(shared.getByText(title)).toHaveCount(0);
+      await expect(shared.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
     } finally {
       await visitor.close();
     }

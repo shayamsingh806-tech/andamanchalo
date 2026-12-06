@@ -79,8 +79,11 @@ export function TripActions({
   dirty: boolean;
   saving: boolean;
   onSave: () => Promise<boolean>;
-  /** Turn the share link on or off; resolves to the share id (null when off or failed). */
-  onShare: (shared: boolean) => Promise<string | null>;
+  /**
+   * Turn the share link on or off. Resolves to the new share id (null once
+   * sharing is off), or to null itself when it failed (the error is shown).
+   */
+  onShare: (shared: boolean) => Promise<{ shareId: string | null } | null>;
   onQuote: () => void;
   onStartOver: () => void;
 }) {
@@ -94,7 +97,7 @@ export function TripActions({
       // Sharing shows the saved version, so save first.
       if (!(await onSave())) return null;
     }
-    return shareUrl(shareId ?? (await onShare(true)));
+    return shareUrl(shareId ?? (await onShare(true))?.shareId ?? null);
   };
 
   const downloadPdf = async () => {
@@ -164,8 +167,7 @@ export function TripActions({
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onSelect={async () => {
-                  await onShare(false);
-                  toast.success("Sharing turned off. The old link no longer works.");
+                  if (await onShare(false)) toast.success("Sharing turned off. The old link no longer works.");
                 }}
               >
                 <Link2Off /> Stop sharing
