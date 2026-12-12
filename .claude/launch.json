@@ -1,0 +1,114 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "dev-auth-ui",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co",
+        "NEXT_PUBLIC_SUPABASE_ANON_KEY=preview-only-dummy-key",
+        "NEXT_PUBLIC_AUTH_GOOGLE=true",
+        "npm",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "3100"
+      ],
+      "port": 3100
+    },
+    {
+      "name": "dev-search-mock",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "AI_PROVIDER=mock",
+        "EMBEDDINGS_PROVIDER=mock",
+        "npm",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "3200"
+      ],
+      "port": 3200
+    },
+    {
+      "name": "dev-keyword-only",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "ANTHROPIC_API_KEY=",
+        "EMBEDDINGS_API_KEY=",
+        "npm",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "3300"
+      ],
+      "port": 3300
+    },
+    {
+      "name": "dev-consent",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "AI_PROVIDER=mock",
+        "EMBEDDINGS_PROVIDER=mock",
+        "NEXT_PUBLIC_GA4_ID=G-TESTONLY00",
+        "NEXT_PUBLIC_CLARITY_ID=testonly00",
+        "npm",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "3400"
+      ],
+      "port": 3400
+    },
+    {
+      "name": "prod-mock",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "AI_PROVIDER=mock",
+        "EMBEDDINGS_PROVIDER=mock",
+        "ANTHROPIC_API_KEY=",
+        "EMBEDDINGS_API_KEY=",
+        "RESEND_API_KEY=",
+        "npm",
+        "run",
+        "start",
+        "--",
+        "--port",
+        "3500"
+      ],
+      "port": 3500
+    },
+    {
+      "name": "prod-mock-live",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "SITE_ENV=production",
+        "AI_PROVIDER=mock",
+        "EMBEDDINGS_PROVIDER=mock",
+        "ANTHROPIC_API_KEY=",
+        "EMBEDDINGS_API_KEY=",
+        "RESEND_API_KEY=",
+        "npm",
+        "run",
+        "start",
+        "--",
+        "--port",
+        "3500"
+      ],
+      "port": 3500
+    }
+  ]
+}
