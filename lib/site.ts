@@ -22,13 +22,13 @@ export const isTodo = (value: string | null | undefined): boolean =>
   !value || value.trim().startsWith(TODO);
 
 export const business = {
-  legalName: `${TODO} registered business name`,
+  legalName: "Andaman Chalo",
   address: `${TODO} registered office address`,
   phone: `${TODO} customer support phone number`,
   email: `${TODO} customer support email`,
   supportHours: `${TODO} support hours (IST)`,
-  /** Set to null if the business has no GSTIN (not registered for GST). */
-  gstin: `${TODO} GSTIN` as string | null,
+  /** null: not registered for GST (confirmed by the owner, 2026-12-12). Put the GSTIN here once registered. */
+  gstin: null as string | null,
   /** Set to null if no A&N tourism registration applies to the business. */
   tourismRegistration: `${TODO} A&N tourism department registration number` as string | null,
   /** Office location for the contact page map; null until confirmed. */
@@ -39,14 +39,19 @@ export const business = {
 } as const;
 
 /**
- * The About page story. Written by the founders: these are facts about real
- * people and the business, so nothing here is drafted for them.
+ * The About page story. `story` describes what Andaman Chalo does, drafted at
+ * the owner's request (2026-12-12) from what the site really offers; paragraphs
+ * are separated by a blank line. The rest are facts about real people and the
+ * business, so they are never drafted: null hides them until the founders add
+ * them (a founding story, the year, experience and base build trust).
  */
 export const aboutUs = {
-  founded: `${TODO} year Andaman Chalo started`,
-  story: `${TODO} the founding story in two or three short paragraphs: who started Andaman Chalo, why, and what they did before`,
-  experience: `${TODO} years of experience planning Andaman trips, and roughly how many trips planned`,
-  base: `${TODO} where the team is based (city), and whether you have a local office in the islands`,
+  founded: null as string | null,
+  story:
+    "Andaman Chalo is an online guide and trip planner for the Andaman Islands. A trip here needs more planning than most: you travel between islands by ferry, some places have their own entry rules, and the season changes what you can do.\n\n" +
+    "We bring the practical information together in one place, show when each fact was last checked, and let you build a day-by-day plan that you can change. When you are ready to travel, our team can turn your plan into a quote and help you book it.",
+  experience: null as string | null,
+  base: null as string | null,
   teamPhoto: `${TODO} a real team photo (upload it in Admin, then link it here)`,
 } as const;
 

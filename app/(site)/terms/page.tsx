@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Fact, PolicyPage, type PolicySection } from "@/components/trust/policy-page";
 import { routes } from "@/lib/routes";
 import { pageMetadata } from "@/lib/seo/metadata";
-import { business, TODO } from "@/lib/site";
+import { business, site, TODO } from "@/lib/site";
 import { TRUST_PAGES } from "@/lib/trust/pages";
 
 /*
@@ -31,8 +31,8 @@ const sections: PolicySection[] = [
     title: "Who are these terms with?",
     body: (
       <p>
-        This website is run by <Fact value={business.legalName} />, <Fact value={business.address} /> (&ldquo;Andaman
-        Chalo&rdquo;, &ldquo;we&rdquo;). By using it you agree to these terms. If you book a trip with us, the booking
+        This website is run by <Fact value={business.legalName} />, <Fact value={business.address} /> (
+        {business.legalName === site.name ? null : <>&ldquo;Andaman Chalo&rdquo;, </>}&ldquo;we&rdquo;). By using it you agree to these terms. If you book a trip with us, the booking
         confirmation and our{" "}
         <Link href={routes.cancellation} className={a}>
           cancellation and refund policy

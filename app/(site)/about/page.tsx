@@ -17,11 +17,10 @@ import { TRUST_PAGES } from "@/lib/trust/pages";
 
 /*
  * /about (spec §10): who runs Andaman Chalo, the team, and the licences and
- * partners behind it. The story and the numbers are the founders' own words
- * (lib/site.ts → aboutUs): until they're written, development shows
- * TODO-VERIFY chips and production builds refuse to run
- * (scripts/predeploy.mts). Licences, associations and partners come from
- * Admin → Partners.
+ * partners behind it. The story and the numbers come from lib/site.ts →
+ * aboutUs: a TODO-VERIFY there shows as a chip in development and stops a
+ * production build (scripts/predeploy.mts); null hides that line. Licences,
+ * associations and partners come from Admin → Partners.
  */
 
 export const ensureStatic = "navigation";
@@ -58,12 +57,21 @@ export default async function AboutPage() {
 
       <Section title="Who are we?" id="who-we-are">
         <div className="prose-content max-w-prose space-y-3">
-          <p>
-            <TodoText value={aboutUs.story} />
-          </p>
-          <p>
-            Andaman Chalo started in <TodoText value={aboutUs.founded} />. <TodoText value={aboutUs.experience} />
-          </p>
+          {aboutUs.story.split(/\n\s*\n/).map((paragraph) => (
+            <p key={paragraph}>
+              <TodoText value={paragraph} />
+            </p>
+          ))}
+          {aboutUs.founded || aboutUs.experience ? (
+            <p>
+              {aboutUs.founded ? (
+                <>
+                  Andaman Chalo started in <TodoText value={aboutUs.founded} />.{" "}
+                </>
+              ) : null}
+              <TodoText value={aboutUs.experience} />
+            </p>
+          ) : null}
         </div>
       </Section>
 

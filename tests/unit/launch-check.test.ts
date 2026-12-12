@@ -1,14 +1,23 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { TODO } from "@/lib/site";
-import { launchCheck, trustPageFile } from "@/lib/trust/launch-check";
+import { launchCheck, trustPageFile, type LaunchData } from "@/lib/trust/launch-check";
 import { TRUST_PAGES } from "@/lib/trust/pages";
 
 /*
- * The pre-deploy launch check (scripts/predeploy.mts). These tests run on
- * the placeholder data in lib/site.ts; once real details are filled in, the
- * "still has placeholders" expectations here should be relaxed with them.
+ * The pre-deploy launch check (scripts/predeploy.mts). Business and About
+ * details are passed in, so these tests don't change as lib/site.ts is
+ * filled in.
  */
+
+const placeholders: LaunchData = {
+  business: { legalName: `${TODO} name`, email: `${TODO} email`, gstin: null, officeCoordinates: null },
+  aboutUs: { story: `${TODO} story`, founded: null, teamPhoto: `${TODO} photo` },
+};
+const filledIn: LaunchData = {
+  business: { legalName: "Example Travel", email: "hello@example.com", gstin: null, officeCoordinates: { lat: 11.6, lng: 92.7 } },
+  aboutUs: { story: "Our story.", founded: null, teamPhoto: "/team.jpg" },
+};
 
 const critical = Object.values(TRUST_PAGES).filter((p) => p.critical);
 const nonCritical = Object.values(TRUST_PAGES).filter((p) => !p.critical);
@@ -19,9 +28,17 @@ describe("launchCheck", () => {
   });
 
   it("blocks launch while business details are placeholders", () => {
-    const { blockers } = launchCheck(() => "");
+    const { blockers, warnings } = launchCheck(() => "", placeholders);
     expect(blockers).toContain("lib/site.ts → business.legalName is still a placeholder");
     expect(blockers).toContain("lib/site.ts → business.email is still a placeholder");
+    expect(blockers).toContain("lib/site.ts → aboutUs.story is still a placeholder (the About page story)");
+    expect(warnings).toContain("lib/site.ts → aboutUs.teamPhoto: no team photo yet");
+  });
+
+  it("treats null as deliberately left out, not as a placeholder", () => {
+    const { blockers, warnings } = launchCheck(() => "", filledIn);
+    expect(blockers.some((b) => b.startsWith("lib/site.ts"))).toBe(false);
+    expect(warnings.some((w) => w.startsWith("lib/site.ts"))).toBe(false);
   });
 
   it("blocks on legal pages awaiting review, only warns on the others", () => {
@@ -49,6 +66,10 @@ describe("launchCheck", () => {
 
   it("reports the real pages' placeholders", () => {
     const { blockers } = launchCheck((file) => readFileSync(file, "utf8"));
-    expect(blockers.some((b) => b.includes("privacy-policy/page.tsx has"))).toBe(true);
+    for (const page of critical) {
+      const file = trustPageFile(page);
+      const hasTodo = /\$\{TODO\}|TODO-VERIFY:/.test(readFileSync(file, "utf8"));
+      expect(blockers.some((b) => b.startsWith(`${file} has`)), file).toBe(hasTodo);
+    }
   });
 });

@@ -23,17 +23,28 @@ export const trustPageFile = (page: Pick<TrustPageInfo, "path">) => `app/(site)$
 /** A TODO-VERIFY written into page source: `${TODO} …` or the literal text. */
 const TODO_IN_SOURCE = new RegExp(String.raw`\$\{TODO\}|${TODO}`, "g");
 
-export function launchCheck(readSource: (file: string) => string): LaunchCheck {
+/** The business details the check reads (lib/site.ts by default; tests pass their own). */
+export interface LaunchData {
+  business: Record<string, unknown> & { officeCoordinates: unknown };
+  aboutUs: Record<string, string | null>;
+}
+
+export function launchCheck(
+  readSource: (file: string) => string,
+  { business: biz, aboutUs: about }: LaunchData = { business, aboutUs },
+): LaunchCheck {
   const blockers: string[] = [];
   const warnings: string[] = [];
 
-  for (const [key, value] of Object.entries(business)) {
+  // null means "doesn't apply / not shown" (e.g. no GSTIN), so only strings are checked.
+  for (const [key, value] of Object.entries(biz)) {
     if (typeof value === "string" && isTodo(value)) blockers.push(`lib/site.ts → business.${key} is still a placeholder`);
   }
-  if (!business.officeCoordinates) warnings.push("lib/site.ts → business.officeCoordinates is not set: the contact page shows no map");
+  if (!biz.officeCoordinates) warnings.push("lib/site.ts → business.officeCoordinates is not set: the contact page shows no map");
 
-  for (const [key, value] of Object.entries(aboutUs)) {
-    if (!isTodo(value)) continue;
+  for (const [key, value] of Object.entries(about)) {
+    // null: the founders chose not to show it (the About page hides it).
+    if (value === null || !isTodo(value)) continue;
     if (key === "teamPhoto") warnings.push("lib/site.ts → aboutUs.teamPhoto: no team photo yet");
     else blockers.push(`lib/site.ts → aboutUs.${key} is still a placeholder (the About page story)`);
   }

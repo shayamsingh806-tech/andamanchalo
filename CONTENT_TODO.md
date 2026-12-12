@@ -28,12 +28,12 @@ Run `npx tsx scripts/predeploy.mts` to see what is left.
 Location: `lib/site.ts` → `business`. Shown in the footer, contact page, legal
 pages and structured data.
 
-- [ ] `business.legalName`: registered business name (blocks launch)
+- [x] `business.legalName`: "Andaman Chalo" (2026-12-12)
 - [ ] `business.address`: registered office address (blocks launch)
 - [ ] `business.phone`: customer support phone number (blocks launch)
 - [ ] `business.email`: customer support email (blocks launch)
 - [ ] `business.supportHours`: support hours (IST) (blocks launch)
-- [ ] `business.gstin`: GSTIN, or `null` if the business isn't registered for GST (blocks launch)
+- [x] `business.gstin`: `null`, not registered for GST (2026-12-12). Add the GSTIN here once registered.
 - [ ] `business.tourismRegistration`: Andaman & Nicobar tourism department registration number, or `null` if none applies (blocks launch)
 - [ ] `business.grievanceOfficer` and `business.grievanceEmail`: the person who handles privacy requests under the DPDP Act, and their email (blocks launch)
 - [ ] `business.officeCoordinates`: latitude and longitude of the office, for the map on /contact (optional; no map until set)
@@ -41,9 +41,10 @@ pages and structured data.
 
 ### About page
 
-Location: `lib/site.ts` → `aboutUs`. The founders' own words: nothing here is drafted for you.
+Location: `lib/site.ts` → `aboutUs`.
 
-- [ ] `aboutUs.founded`, `aboutUs.story`, `aboutUs.experience`, `aboutUs.base` (block launch)
+- [x] `aboutUs.story`: drafted on 2026-12-12 from what the site offers (a guide, a trip planner, quotes and bookings). Rewrite it in your own words whenever you like.
+- [ ] `aboutUs.founded`, `aboutUs.experience`, `aboutUs.base`: optional, hidden while `null`. These are facts about you, so they're never drafted: the year you started, your experience planning Andaman trips, and where the team is based. They make the page more trustworthy.
 - [ ] `aboutUs.teamPhoto`: a real team photo (optional)
 - [ ] Team members: add or update author profiles (photo, credentials, bio) in **Admin → Authors**; active authors are listed on /about
 - [ ] Licences, association memberships, partners and awards: **Admin → Licences & partners** (only ones you really hold)
@@ -55,7 +56,7 @@ drafts written from what the code does. A lawyer must review each one, then
 set its `review` to `null` and its `updated` date in `lib/trust/pages.ts`.
 Each page also has TODO-VERIFY notes in its text for business decisions.
 
-- [ ] Privacy policy, `app/(site)/privacy-policy/page.tsx`: Supabase region, hosting provider, search provider, transfer safeguards, lead retention months (enquiries are anonymised that many months after they arrive; ask your accountant how long booking records must be kept, then set the same number in **Admin → Settings → Privacy**), backup retention, response time (blocks launch)
+- [ ] Privacy policy, `app/(site)/privacy-policy/page.tsx`: every gap filled in on 2026-12-12 (data in Mumbai, Vercel, Voyage AI, backups at most 7 days, grievance replies within 90 days per DPDP Rules 2025 rule 14(3)). Still to do: the lawyer review (blocks launch), and confirm the **24 months** after which enquiries are anonymised with your accountant, then set the same number in **Admin → Settings → Privacy** on the live site (until then enquiries are kept).
 - [ ] Terms, `app/(site)/terms/page.tsx`: agent or principal, payments, liability clause, jurisdiction city (blocks launch)
 - [ ] Cancellation & refund policy, `app/(site)/cancellation-refund-policy/page.tsx`: charges, non-refundable items, changes, operator/weather cancellations, refund timeline, no-shows (blocks launch)
 - [ ] Cookie policy, `app/(site)/cookie-policy/page.tsx`: review only (blocks launch)

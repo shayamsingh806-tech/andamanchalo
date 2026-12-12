@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Fact, PolicyPage, type PolicySection } from "@/components/trust/policy-page";
 import { routes } from "@/lib/routes";
 import { pageMetadata } from "@/lib/seo/metadata";
-import { business, isTodo, TODO } from "@/lib/site";
+import { business, isTodo, site } from "@/lib/site";
 import { TRUST_PAGES } from "@/lib/trust/pages";
 
 /*
@@ -17,6 +17,18 @@ import { TRUST_PAGES } from "@/lib/trust/pages";
  * .review is cleared and every TODO-VERIFY below is filled in
  * (scripts/predeploy.mts). If you add a table, a service or a cookie, update
  * this page in the same change.
+ *
+ * Facts filled in on 2026-12-12, and what to update if they change:
+ * - Data location: the Supabase project and Vercel functions (vercel.json
+ *   regions) are both in Mumbai. Move either and update "sharing" and
+ *   "transfers".
+ * - Search provider: Voyage AI (EMBEDDINGS_PROVIDER=voyage).
+ * - Enquiries are anonymised after 24 months: set the same number in
+ *   Admin → Settings → Privacy (null there means they're kept forever).
+ * - Backups: Supabase keeps none on the Free plan and 7 days on Pro (Team:
+ *   14, Enterprise: 30, per supabase.com/docs/guides/platform/backups).
+ * - Grievances: DPDP Rules 2025, rule 14(3): a reasonable period, at most 90
+ *   days.
  */
 
 export const ensureStatic = "navigation";
@@ -61,7 +73,7 @@ const sections: PolicySection[] = [
     body: (
       <>
         <p>
-          <Fact value={business.legalName} /> (&ldquo;Andaman Chalo&rdquo;, &ldquo;we&rdquo;), <Fact value={business.address} />,
+          <Fact value={business.legalName} /> ({business.legalName === site.name ? null : <>&ldquo;Andaman Chalo&rdquo;, </>}&ldquo;we&rdquo;), <Fact value={business.address} />,
           decides how and why your personal data is used. Under India&apos;s Digital Personal Data Protection Act 2023 (DPDP
           Act) we are the &ldquo;data fiduciary&rdquo;; under the EU and UK GDPR we are the &ldquo;controller&rdquo;.
         </p>
@@ -174,17 +186,18 @@ const sections: PolicySection[] = [
         <p>We don&apos;t sell your personal data. We share it only with the services that run the site for us, under contracts that limit what they can do with it:</p>
         <ul>
           <li>
-            <strong>Supabase</strong>: our database, sign-in and photo storage. <Fact value={`${TODO} the Supabase project region (where the data is stored)`} />
+            <strong>Supabase</strong>: our database, sign-in and photo storage. Your data is stored in Mumbai, India.
           </li>
           <li>
-            <strong>Hosting</strong>: <Fact value={`${TODO} hosting provider (Vercel or Netlify) and its region`} />
+            <strong>Vercel</strong>: hosts the website. The code that handles your requests runs in Mumbai, India, and
+            pages are delivered through Vercel&apos;s worldwide network.
           </li>
           <li>
             <strong>Anthropic</strong> (AI): your search questions, the trip details you give the trip planner, and the text of
             reviews and stories for the spam check. It is not sent your name or email address.
           </li>
           <li>
-            <strong>Search provider</strong> (<Fact value={`${TODO} Voyage AI or OpenAI, whichever EMBEDDINGS_PROVIDER is set to`} />): the text of your search, to find matching pages.
+            <strong>Voyage AI</strong> (search): the text of your search, to find matching pages.
           </li>
           <li>
             <strong>Resend</strong>: sends our emails, such as replies about your review. Sign-in codes are sent by Supabase.
@@ -219,10 +232,11 @@ const sections: PolicySection[] = [
     title: "Is my data sent outside India?",
     body: (
       <p>
-        Yes. Some of the services above store or process data in other countries, including the United States and the European
-        Union. The DPDP Act allows this except to countries the Government of India restricts. For visitors from the EU and UK,
-        we rely on our providers&apos; standard contractual clauses or adequacy decisions.{" "}
-        <Fact value={`${TODO} list where each provider processes data, and confirm the transfer safeguards`} />
+        Yes. Our database and the code that runs the site are in Mumbai, India. The AI, search, email, bot-check, rate-limit,
+        analytics and map services listed above are run by companies based mainly in the United States, and may process data
+        there or in other countries where they operate. The DPDP Act allows this except to countries the Government of India
+        restricts. For visitors from the EU and UK, we rely on our providers&apos; standard contractual clauses or adequacy
+        decisions.
       </p>
     ),
   },
@@ -234,14 +248,14 @@ const sections: PolicySection[] = [
         <li>Your account, saved trips, reviews and stories: until you delete them or your account.</li>
         <li>
           Enquiries and quote requests: we keep them as business records. If you delete your account they are unlinked from it
-          straight away. <Fact value={`${TODO} number of months (also set it in Admin → Settings → Privacy)`} /> after you send
-          one, we anonymise it: your name, email, phone number and message are removed.
+          straight away. 24 months after you send one, we anonymise it: your name, email, phone number and message are
+          removed.
         </li>
         <li>Hashed IP addresses and browser types: 90 days.</li>
         <li>Search records: 13 months.</li>
         <li>Rate-limit counters: 1 day.</li>
         <li>
-          Database backups: <Fact value={`${TODO} how long Supabase backups are kept on your plan`} />, then they are overwritten.
+          Database backups: at most 7 days, then they are overwritten.
         </li>
       </ul>
     ),
@@ -269,7 +283,8 @@ const sections: PolicySection[] = [
             your account
           </Link>{" "}
           to download everything linked to it or delete your account. For anything else, contact our grievance officer{" "}
-          <ReachGrievanceOfficer />. We reply within <Fact value={`${TODO} response time you commit to (check the DPDP Rules)`} />.
+          <ReachGrievanceOfficer />. We reply within a reasonable time, and no later than 90 days, as the DPDP Rules 2025
+          require.
           We may ask you to confirm it&apos;s you before we act.
         </p>
       </>

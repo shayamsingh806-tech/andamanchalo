@@ -72,7 +72,7 @@ export const TRUST_PAGES = {
     title: "Privacy Policy",
     label: "Privacy policy",
     description: "What personal data Andaman Chalo collects, why, who processes it, how long we keep it and your rights under Indian law.",
-    updated: "2026-12-05",
+    updated: "2026-12-12",
     review: LAWYER,
     critical: true,
   },
