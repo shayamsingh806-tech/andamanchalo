@@ -16,7 +16,7 @@ PGlite · Playwright · deployed on Vercel (primary, Mumbai `bom1`) and Netlify.
 
 ## Run it locally
 
-Requires Node.js 22.12 or newer and npm.
+Requires Node.js 24 and npm.
 
 ```bash
 npm ci
@@ -598,7 +598,7 @@ launch.
 
 1. **Import.** In Netlify, choose **Add new project** (older dashboards:
    **Add new site**) → **Import an existing project**. `netlify.toml` sets the build command, publish directory and
-   Node 22. Netlify installs its Next.js runtime automatically.
+   Node 24. Netlify installs its Next.js runtime automatically.
 2. **Environment variables.** Under **Project configuration** (or **Site
    configuration**) **→ Environment variables**, add them with the Builds and Functions scopes: production
    values for the Production context, dev-project values for Deploy
@@ -619,7 +619,7 @@ launch.
 
 ### Other hosts
 
-Any host that runs Node.js 22 works: `npm ci && npm run build`, then
+Any host that runs Node.js 24 works: `npm ci && npm run build`, then
 `npm run start`. Set `SITE_ENV=production` on the live deployment so it is
 indexable, and have a scheduler call both job endpoints daily with
 `Authorization: Bearer $CRON_SECRET`.

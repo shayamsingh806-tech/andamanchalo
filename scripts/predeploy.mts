@@ -6,8 +6,8 @@
  * them.
  *
  * Emergency override, e.g. to put a holding site live before the lawyer
- * has finished: ALLOW_LAUNCH_PLACEHOLDERS=1. Production still hides every
- * placeholder, so the affected pages show gaps; don't leave it on.
+ * has finished: ALLOW_LAUNCH_PLACEHOLDERS=1 (or true/yes). Production still
+ * hides every placeholder, so the affected pages show gaps; don't leave it on.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -17,6 +17,7 @@ import { launchCheck } from "../lib/trust/launch-check";
 const root = path.resolve(import.meta.dirname, "..");
 const { blockers, warnings } = launchCheck((file) => readFileSync(path.join(root, file), "utf8"));
 const production = isProductionDeployEnv(process.env);
+const override = ["1", "true", "yes"].includes((process.env.ALLOW_LAUNCH_PLACEHOLDERS ?? "").trim().toLowerCase());
 const list = (items: string[]) => items.map((i) => `  - ${i}`).join("\n");
 
 if (warnings.length) console.warn(`Launch check: ${warnings.length} thing(s) to review:\n${list(warnings)}\n`);
@@ -25,7 +26,7 @@ if (blockers.length === 0) {
   console.log("Launch check: no blockers.");
 } else if (!production) {
   console.warn(`Launch check: ${blockers.length} blocker(s) for a production deploy (fine for development and previews):\n${list(blockers)}\n`);
-} else if (process.env.ALLOW_LAUNCH_PLACEHOLDERS === "1") {
+} else if (override) {
   console.warn(
     [
       "",
@@ -42,6 +43,8 @@ if (blockers.length === 0) {
       list(blockers),
       "",
       "Fill these in (see CONTENT_TODO.md, section 1), then deploy again.",
+      "To launch anyway with these gaps (a soft launch), set ALLOW_LAUNCH_PLACEHOLDERS=1 for the",
+      "Production environment (Vercel: Settings → Environment Variables), then redeploy.",
     ].join("\n"),
   );
   process.exit(1);
